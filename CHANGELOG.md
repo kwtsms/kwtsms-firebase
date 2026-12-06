@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+### Changed
+- Dashboard colours use --kwtsms-* theme tokens and follow the OS dark setting (2026-12-06 09:58 +03, #2225).
+
 ### Added
 - Integration name and version sent with requests.
 

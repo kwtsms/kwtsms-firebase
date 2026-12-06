@@ -21,8 +21,9 @@ function statusBadge(status: string): string {
   return `<span class="status ${cls}"><span class="status-dot"></span> ${status.charAt(0).toUpperCase() + status.slice(1)}</span>`;
 }
 
+// 2026-12-06 09:56 +03: purple via token so it follows light/dark; #2225
 function typeColor(type: string): string {
-  const colors: Record<string, string> = { send: 'var(--primary)', otp: '#7C3AED', welcome: 'var(--success)', sync: 'var(--accent)', callable: 'var(--primary)' };
+  const colors: Record<string, string> = { send: 'var(--primary)', otp: 'var(--kwtsms-purple, #7C3AED)', welcome: 'var(--success)', sync: 'var(--accent)', callable: 'var(--primary)' };
   return colors[type] || 'var(--text-muted)';
 }
 

@@ -10,7 +10,8 @@
  *   - services/otp.ts: OTP cooldown (handled separately via OTP doc)
  */
 
-import * as admin from 'firebase-admin';
+// 2026-12-06 10:55 +03: firebase-admin 14 removed the namespaced API; use modular imports, #1663
+import { getFirestore, FieldValue } from 'firebase-admin/firestore';
 
 const RATE_LIMIT_COLLECTION = 'sms_rate_limits';
 const WINDOW_MS = 60_000; // 1 minute
@@ -21,7 +22,7 @@ const MAX_SENDS_PER_WINDOW = 10;
  * Returns true if the request should be rejected (rate limited).
  */
 export async function checkSendRateLimit(key: string): Promise<boolean> {
-  const db = admin.firestore();
+  const db = getFirestore();
   const ref = db.collection(RATE_LIMIT_COLLECTION).doc(key);
 
   return db.runTransaction(async (tx) => {
@@ -45,7 +46,7 @@ export async function checkSendRateLimit(key: string): Promise<boolean> {
       return true; // rate limited
     }
 
-    tx.update(ref, { count: admin.firestore.FieldValue.increment(1) });
+    tx.update(ref, { count: FieldValue.increment(1) });
     return false;
   });
 }

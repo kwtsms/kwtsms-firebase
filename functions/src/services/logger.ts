@@ -13,8 +13,10 @@
  *   - handlers/*: log trigger-level events
  */
 
-import * as admin from 'firebase-admin';
-import * as functions from 'firebase-functions';
+// 2026-12-06 10:55 +03: firebase-admin 14 removed the namespaced API; use modular imports, #1663
+import { getFirestore, FieldValue } from 'firebase-admin/firestore';
+// 2026-12-06 10:54 +03: import from firebase-functions/v1 (v6+ default entrypoint is v2; this extension uses v1 triggers), #1663
+import * as functions from 'firebase-functions/v1';
 import { getCollectionNames, getSettings } from '../config';
 
 export type LogType = 'send' | 'otp' | 'welcome' | 'sync' | 'install' | 'error';
@@ -37,12 +39,12 @@ export interface LogEntry {
 
 export async function writeLog(entry: LogEntry): Promise<void> {
   const collections = getCollectionNames();
-  const db = admin.firestore();
+  const db = getFirestore();
 
   const logEntry = {
     ...entry,
     message_preview: entry.message_preview ? entry.message_preview.substring(0, 50) : undefined,
-    createdAt: admin.firestore.FieldValue.serverTimestamp(),
+    createdAt: FieldValue.serverTimestamp(),
   };
 
   // Strip undefined fields

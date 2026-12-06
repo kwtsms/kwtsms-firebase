@@ -11,17 +11,17 @@
     "clean": "rm -rf lib/"
   },
   "engines": {
-    "node": ">=20"
+    "node": ">=22"
   },
   "dependencies": {
-    "firebase-admin": "^12.0.0",
-    "firebase-functions": "^5.0.0",
+    "firebase-admin": "^14.5.1",
+    "firebase-functions": "^7.4.0",
     "kwtsms": "^0.5.2"
   },
   "devDependencies": {
-    "typescript": "^5.4.0",
+    "firebase-tools": "^15.38.1",
     "tsx": "^4.0.0",
-    "firebase-tools": "^13.0.0"
+    "typescript": "^5.4.0"
   },
   "private": true
 }

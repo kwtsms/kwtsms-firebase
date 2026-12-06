@@ -13,7 +13,8 @@
  *   - handlers/*: all handlers read config before processing
  */
 
-import * as admin from 'firebase-admin';
+// 2026-12-06 10:55 +03: firebase-admin 14 removed the namespaced API; use modular imports, #1663
+import { getFirestore, Timestamp } from 'firebase-admin/firestore';
 
 // --- Types ---
 
@@ -30,7 +31,7 @@ export interface SyncData {
   balance: number;
   sender_ids: string[];
   coverage: Array<{ prefix: string; country: string }>;
-  last_synced_at: admin.firestore.Timestamp | null;
+  last_synced_at: Timestamp | null;
 }
 
 export interface CollectionNames {
@@ -89,7 +90,7 @@ export async function getSettings(): Promise<Settings> {
     return settingsCache.value;
   }
 
-  const db = admin.firestore();
+  const db = getFirestore();
   const doc = await db.doc('sms_config/settings').get();
 
   let settings: Settings;
@@ -116,7 +117,7 @@ export async function getSyncData(): Promise<SyncData | null> {
     return syncDataCache.value;
   }
 
-  const db = admin.firestore();
+  const db = getFirestore();
   const doc = await db.doc('sms_config/sync').get();
 
   let syncData: SyncData | null;

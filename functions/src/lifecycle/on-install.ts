@@ -14,8 +14,10 @@
  *   - services/logger.ts: logging
  */
 
-import * as functions from 'firebase-functions';
-import * as admin from 'firebase-admin';
+// 2026-12-06 10:54 +03: import from firebase-functions/v1 (v6+ default entrypoint is v2; this extension uses v1 triggers), #1663
+import * as functions from 'firebase-functions/v1';
+// 2026-12-06 10:55 +03: firebase-admin 14 removed the namespaced API; use modular imports, #1663
+import { getFirestore, FieldValue } from 'firebase-admin/firestore';
 import { DEFAULT_TEMPLATES } from '../templates/defaults';
 import { DEFAULTS, getCollectionNames } from '../config';
 import { runSync } from '../handlers/scheduled';
@@ -23,7 +25,7 @@ import { writeLog, info, error as logError } from '../services/logger';
 
 export const onInstallHandler = functions.tasks.taskQueue().onDispatch(async () => {
   info('Running install/update lifecycle');
-  const db = admin.firestore();
+  const db = getFirestore();
   const collections = getCollectionNames();
 
   // 1. Create settings document with defaults (if not exists)
@@ -33,7 +35,7 @@ export const onInstallHandler = functions.tasks.taskQueue().onDispatch(async () 
   if (!settingsDoc.exists) {
     await settingsRef.set({
       ...DEFAULTS,
-      createdAt: admin.firestore.FieldValue.serverTimestamp(),
+      createdAt: FieldValue.serverTimestamp(),
     });
     info('Created default settings');
   }
@@ -56,8 +58,8 @@ export const onInstallHandler = functions.tasks.taskQueue().onDispatch(async () 
         is_system: true,
         editable: true,
         deletable: false,
-        createdAt: admin.firestore.FieldValue.serverTimestamp(),
-        updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+        createdAt: FieldValue.serverTimestamp(),
+        updatedAt: FieldValue.serverTimestamp(),
       });
       seeded++;
     }

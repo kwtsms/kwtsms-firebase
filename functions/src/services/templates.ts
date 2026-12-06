@@ -10,7 +10,8 @@
  *   - services/sms.ts: calls resolveMessage() before sending
  */
 
-import * as admin from 'firebase-admin';
+// 2026-12-06 10:55 +03: firebase-admin 14 removed the namespaced API; use modular imports, #1663
+import { getFirestore } from 'firebase-admin/firestore';
 import { getCollectionNames } from '../config';
 
 /**
@@ -59,7 +60,7 @@ export async function resolveMessage(params: {
   validateDocId(params.template);
 
   const collections = getCollectionNames();
-  const db = admin.firestore();
+  const db = getFirestore();
   const lang = params.language || 'en';
 
   const doc = await db.collection(collections.smsTemplates).doc(params.template).get();

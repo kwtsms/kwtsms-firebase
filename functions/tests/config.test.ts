@@ -1,16 +1,18 @@
 import { describe, it, before, beforeEach } from 'node:test';
 import * as assert from 'node:assert';
-import * as admin from 'firebase-admin';
+// 2026-12-06 10:55 +03: firebase-admin 14 removed the namespaced API; use modular imports, #1663
+import { getApps, initializeApp } from 'firebase-admin/app';
+import { getFirestore, FieldValue } from 'firebase-admin/firestore';
 
 // Initialize with emulator
 process.env.FIRESTORE_EMULATOR_HOST = 'localhost:8181';
-if (!admin.apps.length) {
-  admin.initializeApp({ projectId: 'test-project' });
+if (!getApps().length) {
+  initializeApp({ projectId: 'test-project' });
 }
 
 import { getSettings, getSyncData, getCollectionNames, DEFAULTS, clearConfigCache } from '../src/config';
 
-const db = admin.firestore();
+const db = getFirestore();
 
 describe('Config Service', () => {
   before(async () => {
@@ -64,7 +66,7 @@ describe('Config Service', () => {
       balance: 150,
       sender_ids: ['KWT-SMS', 'MY-APP'],
       coverage: [{ prefix: '965', country: 'Kuwait' }],
-      last_synced_at: admin.firestore.FieldValue.serverTimestamp(),
+      last_synced_at: FieldValue.serverTimestamp(),
     });
 
     const sync = await getSyncData();

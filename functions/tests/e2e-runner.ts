@@ -8,7 +8,9 @@
 
 import { describe, it, before, after, beforeEach } from 'node:test';
 import * as assert from 'node:assert';
-import * as admin from 'firebase-admin';
+// 2026-12-06 10:55 +03: firebase-admin 14 removed the namespaced API; use modular imports, #1663
+import { getApps, initializeApp } from 'firebase-admin/app';
+import { getFirestore, FieldValue } from 'firebase-admin/firestore';
 import * as crypto from 'crypto';
 import { readFileSync } from 'fs';
 
@@ -19,11 +21,11 @@ process.env.SMS_LOGS_COLLECTION = 'sms_logs';
 process.env.OTP_COLLECTION = 'otp_codes';
 process.env.APP_NAME = 'TestApp';
 
-if (!admin.apps.length) {
-  admin.initializeApp({ projectId: 'test-project' });
+if (!getApps().length) {
+  initializeApp({ projectId: 'test-project' });
 }
 
-const db = admin.firestore();
+const db = getFirestore();
 
 import { getSettings, getSyncData, getCollectionNames, DEFAULTS, clearConfigCache } from '../src/config';
 import { renderTemplate, resolveMessage } from '../src/services/templates';
@@ -75,7 +77,7 @@ before(async () => {
       { prefix: '966', country: 'Saudi Arabia' },
       { prefix: '971', country: 'UAE' },
     ],
-    last_synced_at: admin.firestore.FieldValue.serverTimestamp(),
+    last_synced_at: FieldValue.serverTimestamp(),
   });
 
   // Seed all 8 templates
@@ -93,8 +95,8 @@ before(async () => {
     await db.collection('sms_templates').doc(t.name).set({
       ...t, body_default_en: t.body_en, body_default_ar: t.body_ar,
       is_system: true, editable: true, deletable: false,
-      createdAt: admin.firestore.FieldValue.serverTimestamp(),
-      updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+      createdAt: FieldValue.serverTimestamp(),
+      updatedAt: FieldValue.serverTimestamp(),
     });
   }
   clearConfigCache();
@@ -162,7 +164,7 @@ describe('Phase A: Config & Lifecycle', () => {
     await db.doc('sms_config/sync').set({
       balance: 100, sender_ids: ['KWT-SMS'],
       coverage: [{ prefix: '965', country: 'Kuwait' }, { prefix: '966', country: 'Saudi Arabia' }, { prefix: '971', country: 'UAE' }],
-      last_synced_at: admin.firestore.FieldValue.serverTimestamp(),
+      last_synced_at: FieldValue.serverTimestamp(),
     });
   });
 

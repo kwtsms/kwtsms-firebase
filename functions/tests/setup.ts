@@ -9,7 +9,9 @@
  * Required: Firebase Emulator running (firestore on port 8080)
  */
 
-import * as admin from 'firebase-admin';
+// 2026-12-06 10:55 +03: firebase-admin 14 removed the namespaced API; use modular imports, #1663
+import { getApps, initializeApp } from 'firebase-admin/app';
+import { getFirestore, FieldValue } from 'firebase-admin/firestore';
 import { clearConfigCache } from '../src/config';
 
 // Connect to Firestore emulator
@@ -21,11 +23,11 @@ process.env.SMS_TEMPLATES_COLLECTION = process.env.SMS_TEMPLATES_COLLECTION || '
 process.env.SMS_LOGS_COLLECTION = process.env.SMS_LOGS_COLLECTION || 'sms_logs';
 process.env.OTP_COLLECTION = process.env.OTP_COLLECTION || 'otp_codes';
 
-if (!admin.apps.length) {
-  admin.initializeApp({ projectId: 'test-project' });
+if (!getApps().length) {
+  initializeApp({ projectId: 'test-project' });
 }
 
-export const db = admin.firestore();
+export const db = getFirestore();
 
 /** Seed settings with test mode on. */
 export async function seedSettings(): Promise<void> {
@@ -49,7 +51,7 @@ export async function seedSync(): Promise<void> {
       { prefix: '966', country: 'Saudi Arabia' },
       { prefix: '971', country: 'UAE' },
     ],
-    last_synced_at: admin.firestore.FieldValue.serverTimestamp(),
+    last_synced_at: FieldValue.serverTimestamp(),
   });
 }
 

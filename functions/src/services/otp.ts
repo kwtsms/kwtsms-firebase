@@ -15,7 +15,8 @@
  *   - handlers/otp.ts: callable handler for sendOtp/verifyOtp
  */
 
-import * as admin from 'firebase-admin';
+// 2026-12-06 10:55 +03: firebase-admin 14 removed the namespaced API; use modular imports, #1663
+import { getFirestore, FieldValue, Timestamp } from 'firebase-admin/firestore';
 import * as crypto from 'crypto';
 import { getCollectionNames } from '../config';
 
@@ -45,7 +46,7 @@ export function generateCode(): string {
  */
 export async function checkCooldown(phone: string): Promise<boolean> {
   const collections = getCollectionNames();
-  const db = admin.firestore();
+  const db = getFirestore();
   const docId = sha256(phone);
   const ref = db.collection(collections.otpCodes).doc(docId);
   const doc = await ref.get();
@@ -55,7 +56,7 @@ export async function checkCooldown(phone: string): Promise<boolean> {
   const data = doc.data()!;
   if (!data.createdAt) return false;
 
-  const now = admin.firestore.Timestamp.now();
+  const now = Timestamp.now();
   const elapsed = (now.toMillis() - data.createdAt.toMillis()) / 1000;
   return elapsed < OTP_COOLDOWN_SECONDS;
 }
@@ -63,10 +64,10 @@ export async function checkCooldown(phone: string): Promise<boolean> {
 /** Store OTP in Firestore (hashed). Overwrites any existing code for this phone. */
 export async function storeOtp(phone: string, code: string): Promise<void> {
   const collections = getCollectionNames();
-  const db = admin.firestore();
+  const db = getFirestore();
   const docId = sha256(phone);
-  const now = admin.firestore.Timestamp.now();
-  const expiresAt = admin.firestore.Timestamp.fromMillis(
+  const now = Timestamp.now();
+  const expiresAt = Timestamp.fromMillis(
     now.toMillis() + OTP_EXPIRY_MINUTES * 60 * 1000
   );
 
@@ -81,7 +82,7 @@ export async function storeOtp(phone: string, code: string): Promise<void> {
 /** Verify OTP code using timing-safe comparison. Returns generic errors to prevent enumeration. */
 export async function verifyOtp(phone: string, code: string): Promise<VerifyResult> {
   const collections = getCollectionNames();
-  const db = admin.firestore();
+  const db = getFirestore();
   const docId = sha256(phone);
   const ref = db.collection(collections.otpCodes).doc(docId);
   const doc = await ref.get();
@@ -93,7 +94,7 @@ export async function verifyOtp(phone: string, code: string): Promise<VerifyResu
   const data = doc.data()!;
 
   // Check expiry
-  const now = admin.firestore.Timestamp.now();
+  const now = Timestamp.now();
   if (data.expiresAt.toMillis() < now.toMillis()) {
     await ref.delete();
     return { success: false, error: 'Code expired or not found' };
@@ -111,7 +112,7 @@ export async function verifyOtp(phone: string, code: string): Promise<VerifyResu
   const storedBuf = Buffer.from(storedHash, 'utf8');
 
   if (inputBuf.length !== storedBuf.length || !crypto.timingSafeEqual(inputBuf, storedBuf)) {
-    await ref.update({ attempts: admin.firestore.FieldValue.increment(1) });
+    await ref.update({ attempts: FieldValue.increment(1) });
     return { success: false, error: 'Invalid code' };
   }
 

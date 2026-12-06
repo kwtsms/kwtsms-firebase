@@ -12,8 +12,10 @@
  *   - services/logger.ts: logging
  */
 
-import * as functions from 'firebase-functions';
-import * as admin from 'firebase-admin';
+// 2026-12-06 10:54 +03: import from firebase-functions/v1 (v6+ default entrypoint is v2; this extension uses v1 triggers), #1663
+import * as functions from 'firebase-functions/v1';
+// 2026-12-06 10:55 +03: firebase-admin 14 removed the namespaced API; use modular imports, #1663
+import { getFirestore, FieldValue } from 'firebase-admin/firestore';
 import { createClient } from '../kwtsms-client';
 import { writeLog, info, error as logError, debug } from '../services/logger';
 
@@ -28,7 +30,7 @@ export async function runSync(): Promise<void> {
   info('Starting scheduled sync');
   const startTime = Date.now();
 
-  const db = admin.firestore();
+  const db = getFirestore();
   const syncRef = db.doc('sms_config/sync');
   const updates: Record<string, unknown> = {};
   const errors: string[] = [];
@@ -87,7 +89,7 @@ export async function runSync(): Promise<void> {
 
   // Save whatever succeeded
   if (Object.keys(updates).length > 0) {
-    updates.last_synced_at = admin.firestore.FieldValue.serverTimestamp();
+    updates.last_synced_at = FieldValue.serverTimestamp();
     await syncRef.set(updates, { merge: true });
   }
 

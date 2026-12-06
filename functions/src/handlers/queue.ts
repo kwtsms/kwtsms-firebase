@@ -18,8 +18,10 @@
  *   - services/logger.ts: debug logging
  */
 
-import * as functions from 'firebase-functions';
-import * as admin from 'firebase-admin';
+// 2026-12-06 10:54 +03: import from firebase-functions/v1 (v6+ default entrypoint is v2; this extension uses v1 triggers), #1663
+import * as functions from 'firebase-functions/v1';
+// 2026-12-06 10:55 +03: firebase-admin 14 removed the namespaced API; use modular imports, #1663
+import { FieldValue } from 'firebase-admin/firestore';
 import { getSettings, getSyncData } from '../config';
 import { buildSendPipeline } from '../services/sms';
 import { debug, error as logError } from '../services/logger';
@@ -51,7 +53,7 @@ export const processQueue = functions.firestore
       await docRef.update({
         status: 'failed',
         error: 'Missing or invalid required field: "to"',
-        processedAt: admin.firestore.FieldValue.serverTimestamp(),
+        processedAt: FieldValue.serverTimestamp(),
       });
       return;
     }
@@ -60,7 +62,7 @@ export const processQueue = functions.firestore
       await docRef.update({
         status: 'failed',
         error: 'Either "message" or "template" is required',
-        processedAt: admin.firestore.FieldValue.serverTimestamp(),
+        processedAt: FieldValue.serverTimestamp(),
       });
       return;
     }
@@ -68,7 +70,7 @@ export const processQueue = functions.firestore
     // Mark as processing
     await docRef.update({
       status: 'processing',
-      createdAt: admin.firestore.FieldValue.serverTimestamp(),
+      createdAt: FieldValue.serverTimestamp(),
     });
 
     try {
@@ -92,14 +94,14 @@ export const processQueue = functions.firestore
         response: result.response || null,
         error: result.error || null,
         test: settings.test_mode,
-        processedAt: admin.firestore.FieldValue.serverTimestamp(),
+        processedAt: FieldValue.serverTimestamp(),
       });
     } catch (err) {
       logError('processQueue error', { error: (err as Error).message });
       await docRef.update({
         status: 'failed',
         error: (err as Error).message,
-        processedAt: admin.firestore.FieldValue.serverTimestamp(),
+        processedAt: FieldValue.serverTimestamp(),
       });
     }
   });

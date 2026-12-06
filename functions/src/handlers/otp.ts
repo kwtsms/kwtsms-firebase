@@ -17,7 +17,8 @@
  *   - services/logger.ts: logging
  */
 
-import * as functions from 'firebase-functions';
+// 2026-12-06 10:54 +03: import from firebase-functions/v1 (v6+ default entrypoint is v2; this extension uses v1 triggers), #1663
+import * as functions from 'firebase-functions/v1';
 import { normalizePhone } from 'kwtsms';
 import { getSettings, getSyncData } from '../config';
 import { generateCode, storeOtp, verifyOtp as verifyOtpCode, checkCooldown } from '../services/otp';

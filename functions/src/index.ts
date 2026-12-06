@@ -18,11 +18,12 @@
  *   - lifecycle/*: lifecycle event handlers
  */
 
-import * as admin from 'firebase-admin';
+// 2026-12-06 10:55 +03: firebase-admin 14 removed the namespaced API; use modular imports, #1663
+import { getApps, initializeApp } from 'firebase-admin/app';
 
 // Initialize Firebase Admin (once)
-if (!admin.apps.length) {
-  admin.initializeApp();
+if (!getApps().length) {
+  initializeApp();
 }
 
 // Export all Cloud Functions

@@ -17,7 +17,8 @@
  *   - services/logger.ts: writes logs
  */
 
-import * as admin from 'firebase-admin';
+// 2026-12-06 10:55 +03: firebase-admin 14 removed the namespaced API; use modular imports, #1663
+import { getFirestore } from 'firebase-admin/firestore';
 import { normalizePhone, findCountryCode } from 'kwtsms';
 import type { SendResult, BulkSendResult } from 'kwtsms';
 import { createClient } from '../kwtsms-client';
@@ -181,7 +182,7 @@ export async function buildSendPipeline(input: SendPipelineInput): Promise<SendP
     // Update cached balance from response
     const balanceAfter = (response as SendResult)['balance-after'];
     if (balanceAfter !== undefined && balanceAfter !== null) {
-      const db = admin.firestore();
+      const db = getFirestore();
       await db.doc('sms_config/sync').set(
         { balance: balanceAfter },
         { merge: true }

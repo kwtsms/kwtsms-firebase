@@ -117,10 +117,24 @@ export const processQueue = onDocumentCreated(
         trigger: 'queue',
       });
 
+      // 2026-12-10 15:13 +03: the app user who wrote the queue doc may read it, so it gets the gateway error CODE
+      // only, and the reply without description and balance-after (account state); full text stays in the server
+      // log. Onyx #2272 c31771.
+      const raw = (result.response || null) as Record<string, unknown> | null;
+      const code = raw && typeof raw.code === 'string' ? raw.code : null;
+      let response: Record<string, unknown> | null = null;
+      if (raw) {
+        response = { ...raw };
+        delete response.description;
+        delete response.action; // the library's hint repeats the account state
+
+        delete response['balance-after'];
+      }
+      if (result.error) logError('processQueue send failed', { code, error: result.error });
       await docRef.update({
         status: result.status,
-        response: result.response || null,
-        error: result.error || null,
+        response,
+        error: result.error ? (code || 'SEND_FAILED') : null,
         test: settings.test_mode,
         processedAt: FieldValue.serverTimestamp(),
       });

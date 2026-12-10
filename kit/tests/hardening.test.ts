@@ -228,4 +228,22 @@ describe('findings 5 and 7: queue claim and generic error', () => {
     assert.ok(!JSON.stringify(failed).includes('secret internal detail'));
     assert.strictEqual(failed.error, 'Processing failed. See the function logs.');
   });
+  // 2026-12-10 15:13 +03: gateway error: code only, no description or balance on the doc (Onyx #2272 c31771)
+  it('writes only the gateway error code to the queue doc', async () => {
+    fakes.apiReply = { result: 'ERROR', code: 'ERR010', description: 'Account balance is zero' };
+    const { ev, updates } = event({ to: FAKE_MOBILE, message: 'Hello' });
+    await run(ev);
+    const failed = updates.find((u) => u.status === 'failed');
+    assert.ok(failed);
+    assert.strictEqual(failed.error, 'ERR010');
+    assert.ok(!JSON.stringify(failed).includes('balance is zero'));
+  });
+  it('drops balance-after from the queue doc reply', async () => {
+    fakes.apiReply = { result: 'OK', 'msg-id': 'fake-1', numbers: 1, 'points-charged': 1, 'balance-after': 10 };
+    const { ev, updates } = event({ to: FAKE_MOBILE, message: 'Hello' });
+    await run(ev);
+    const done = updates.find((u) => u.status === 'sent');
+    assert.ok(done);
+    assert.ok(!JSON.stringify(done).includes('balance-after'));
+  });
 });

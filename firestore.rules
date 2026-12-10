@@ -10,7 +10,6 @@ service cloud.firestore {
     // SMS queue: server (Admin SDK) and admins only.
     // 2026-12-10 15:51 +03: client create removed: any signed-in (even anonymous) user could send any text to any
     // number past the sendSms caps and App Check. Apps send from the browser through the sendSms callable.
-    // Security review #2272 c31841.
     match /sms_queue/{docId} {
       allow read: if request.auth != null
                   && resource.data.callerUid == request.auth.uid;

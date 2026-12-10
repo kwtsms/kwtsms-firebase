@@ -20,6 +20,8 @@ import { getSettings, getSyncData } from '../config';
 import { buildSendPipeline } from '../services/sms';
 import { checkSendRateLimit } from '../services/rate-limit';
 import { info, error as logError } from '../services/logger';
+// 2026-12-10 15:32 +03: App Check switch and caps, #2272
+import { checkSendCaps, resolveEnforceAppCheck } from '../guards';
 
 interface SendSmsRequest {
   action: 'send';
@@ -31,14 +33,23 @@ interface SendSmsRequest {
   sender?: string;
 }
 
-export const sendSms = functions.https.onCall(async (data: SendSmsRequest, context) => {
+// 2026-12-10 15:32 +03: App Check enforced (1st gen runWith, ENFORCE_APP_CHECK param, default true), #2272
+export const sendSms = functions
+  .runWith({ enforceAppCheck: resolveEnforceAppCheck() })
+  .https.onCall(async (data: SendSmsRequest, context) => {
   // Require authentication
   if (!context.auth) {
     throw new functions.https.HttpsError('unauthenticated', 'Authentication required.');
   }
 
-  if (!data.to) {
+  if (!data.to || typeof data.to !== 'string') {
     throw new functions.https.HttpsError('invalid-argument', 'Field "to" is required.');
+  }
+
+  // 2026-12-10 15:32 +03: cap recipients (20) and message length (1000) per call, #2272
+  const capError = checkSendCaps(data);
+  if (capError) {
+    throw new functions.https.HttpsError('invalid-argument', capError);
   }
 
   if (!data.message && !data.template) {

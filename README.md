@@ -67,6 +67,8 @@ Install this extension in your Firebase project to send SMS through kwtSMS. Writ
 
 - OTP codes hashed (SHA-256) with timing-safe comparison
 - Rate limiting: 10 sends/min per user (callable), 60s OTP cooldown
+- 2026-12-10 15:33 +03 (#2272): App Check enforced on `sendSms` and `handleOtp` (install param `ENFORCE_APP_CHECK`, default on; set up [App Check](https://firebase.google.com/docs/app-check) in your client first); `sendSms` capped at 20 recipients and 1000 characters per call; OTP sends capped at 5 per 10 minutes per user and 20 per 10 minutes per IP
+- Logs hold masked phone numbers (`965*****123`) and a short caller id; OTP messages are logged without their text; the queue document gets only the gateway error code
 - Generic error messages to prevent phone enumeration
 - Firestore rules with admin custom claim for dashboard access
 - Input validation and idempotency guards on all handlers

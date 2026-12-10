@@ -21,7 +21,9 @@
 // 2026-12-06 10:54 +03: import from firebase-functions/v1 (v6+ default entrypoint is v2; this extension uses v1 triggers), #1663
 import * as functions from 'firebase-functions/v1';
 // 2026-12-06 10:55 +03: firebase-admin 14 removed the namespaced API; use modular imports, #1663
-import { FieldValue } from 'firebase-admin/firestore';
+import { FieldValue, getFirestore } from 'firebase-admin/firestore';
+// 2026-12-10 15:33 +03: response sanitizer and generic error text, #2272
+import { QUEUE_ERROR_GENERIC, sanitizeQueueResponse } from '../guards';
 import { getSettings, getSyncData } from '../config';
 import { buildSendPipeline } from '../services/sms';
 import { debug, error as logError } from '../services/logger';
@@ -67,11 +69,19 @@ export const processQueue = functions.firestore
       return;
     }
 
-    // Mark as processing
-    await docRef.update({
-      status: 'processing',
-      createdAt: FieldValue.serverTimestamp(),
+    // 2026-12-10 15:33 +03: claim the document in a transaction (read status, set 'processing', skip if
+    // another delivery of the same event already claimed it); the plain check above races, #2272
+    const claimed = await getFirestore().runTransaction(async (tx) => {
+      const fresh = await tx.get(docRef);
+      const status = fresh.data()?.status;
+      if (status === 'processing' || status === 'sent') return false;
+      tx.update(docRef, { status: 'processing', createdAt: FieldValue.serverTimestamp() });
+      return true;
     });
+    if (!claimed) {
+      await debug('Skipping already claimed document', { docId: context.params.docId });
+      return;
+    }
 
     try {
       const settings = await getSettings();
@@ -89,10 +99,14 @@ export const processQueue = functions.firestore
         trigger: 'queue',
       });
 
+      // 2026-12-10 15:33 +03: the doc is client-readable: gateway error CODE only, no description, action
+      // or balance-after; full text stays in the server log. Kit d1780f0, #2272
+      const outcome = sanitizeQueueResponse(result.response, result.error);
+      if (result.error) logError('processQueue send failed', { code: outcome.code, error: result.error });
       await docRef.update({
         status: result.status,
-        response: result.response || null,
-        error: result.error || null,
+        response: outcome.response,
+        error: outcome.error,
         test: settings.test_mode,
         processedAt: FieldValue.serverTimestamp(),
       });
@@ -100,7 +114,8 @@ export const processQueue = functions.firestore
       logError('processQueue error', { error: (err as Error).message });
       await docRef.update({
         status: 'failed',
-        error: (err as Error).message,
+        // 2026-12-10 15:33 +03: generic text in the client-readable doc; detail stays in the server log above, #2272
+        error: QUEUE_ERROR_GENERIC,
         processedAt: FieldValue.serverTimestamp(),
       });
     }

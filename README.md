@@ -170,21 +170,22 @@ Test mode is on by default. Change settings via the dashboard or edit the Firest
 
 ### Send SMS with Firestore queue
 
-Write a document to the `sms_queue` collection:
+Write a document to the `sms_queue` collection from your server (Admin SDK) or as an admin. The bundled Firestore rules do not let app users create queue documents; from a browser or mobile app, use the `sendSms` callable below, which checks App Check, limits and caps.
 
 ```javascript
-import { getFirestore, addDoc, collection } from 'firebase/firestore';
+// Server side (Firebase Admin SDK)
+import { getFirestore } from 'firebase-admin/firestore';
 
 const db = getFirestore();
 
 // Send with inline message
-await addDoc(collection(db, 'sms_queue'), {
+await db.collection('sms_queue').add({
   to: '965XXXXXXXX',
   message: 'Your order has been confirmed.',
 });
 
 // Send with template (Arabic)
-await addDoc(collection(db, 'sms_queue'), {
+await db.collection('sms_queue').add({
   to: '965XXXXXXXX',
   template: 'order_confirmed',
   templateData: { customer_name: 'Ahmad', order_id: 'ORD-123' },
@@ -192,7 +193,7 @@ await addDoc(collection(db, 'sms_queue'), {
 });
 
 // Send to multiple recipients
-await addDoc(collection(db, 'sms_queue'), {
+await db.collection('sms_queue').add({
   to: '965XXXXXXXX, 96612345678',
   message: 'Flash sale starts now!',
 });

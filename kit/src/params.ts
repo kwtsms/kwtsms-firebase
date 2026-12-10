@@ -12,7 +12,8 @@
  * DEPENDS:   firebase-functions/params
  */
 
-import { defineSecret, defineString, select } from 'firebase-functions/params';
+// 2026-12-10 14:57 +03: defineBoolean and defineInt for the callable abuse guards, #2272
+import { defineBoolean, defineInt, defineSecret, defineString, select } from 'firebase-functions/params';
 import type { Expression } from 'firebase-functions/params';
 
 // 2026-11-16 02:05 +03: secrets, same names as extension.yaml (type: secret), int-firebase-auth
@@ -87,3 +88,37 @@ export const region: Expression<string> = location
       .equals('nam7')
       .thenElse('us-central1', location.equals('eur3').thenElse('europe-west1', location))
   );
+
+// 2026-12-10 14:56 +03: abuse guards for the two client callables (sendSms, handleOtp). App Check is enforced by
+// default; the other values cap what one signed-in caller can do per call, #2272
+export const enforceAppCheck = defineBoolean('ENFORCE_APP_CHECK', {
+  label: 'Enforce App Check on callables',
+  description:
+    'Reject sendSms and handleOtp calls that carry no valid App Check token. Keep true in production; set false only while your client app has no App Check yet.',
+  default: true,
+});
+export const maxRecipientsPerCall = defineInt('MAX_RECIPIENTS_PER_CALL', {
+  label: 'Max recipients per sendSms call',
+  description: 'Largest number of phone numbers one sendSms call may address.',
+  default: 20,
+});
+export const maxMessageLength = defineInt('MAX_MESSAGE_LENGTH', {
+  label: 'Max message length',
+  description: 'Longest free-text message (characters) one sendSms call may send.',
+  default: 1000,
+});
+export const requiredClaim = defineString('REQUIRED_CLAIM', {
+  label: 'Required custom claim (optional)',
+  description:
+    'If set, sendSms only accepts callers whose Auth token carries this custom claim set to true (for example "smsSender"). Empty means any signed-in user.',
+  default: '',
+});
+
+// 2026-12-10 15:02 +03: onCall reads enforceAppCheck once at module load, and a boolean param with no
+// deployed value reads as false (fail open). Resolve it here so an unset ENFORCE_APP_CHECK means true;
+// only an explicit false turns App Check off, #2272
+export function resolveEnforceAppCheck(env: Record<string, string | undefined> = process.env): boolean {
+  const raw = env.ENFORCE_APP_CHECK;
+  return raw === undefined || raw === '' ? true : raw.toLowerCase() !== 'false';
+}
+export const enforceAppCheckOption: boolean = resolveEnforceAppCheck();

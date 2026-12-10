@@ -32,12 +32,15 @@
 
 import { onDocumentCreated } from 'firebase-functions/firestore';
 // 2026-11-16 02:05 +03: firebase-admin 14 dropped the admin.firestore namespace, modular import, int-firebase-auth
-import { FieldValue } from 'firebase-admin/firestore';
+import { FieldValue, getFirestore } from 'firebase-admin/firestore';
 import { getSettings, getSyncData } from '../config';
 import { expr } from 'firebase-functions/params';
 import { region, SECRETS, smsCollection } from '../params';
 import { buildSendPipeline } from '../services/sms';
 import { debug, error as logError } from '../services/logger';
+
+// 2026-12-10 14:57 +03: error text written to the queue doc when processing throws, #2272
+const QUEUE_ERROR_GENERIC = 'Processing failed. See the function logs.';
 
 // 2026-11-16 02:05 +03: 2nd gen onDocumentCreated; the collection is the SMS_COLLECTION param used as a
 // trigger-path placeholder via the expr tag (a plain template literal would freeze the text 'params.SMS_COLLECTION'), region comes from LOCATION, secrets bound explicitly (migration guide
@@ -84,11 +87,19 @@ export const processQueue = onDocumentCreated(
       return;
     }
 
-    // Mark as processing
-    await docRef.update({
-      status: 'processing',
-      createdAt: FieldValue.serverTimestamp(),
+    // 2026-12-10 14:57 +03: claim the document in a transaction (read status, set 'processing', skip if
+    // another delivery of the same event already claimed it); the plain check above races, #2272
+    const claimed = await getFirestore().runTransaction(async (tx) => {
+      const fresh = await tx.get(docRef);
+      const status = fresh.data()?.status;
+      if (status === 'processing' || status === 'sent') return false;
+      tx.update(docRef, { status: 'processing', createdAt: FieldValue.serverTimestamp() });
+      return true;
     });
+    if (!claimed) {
+      await debug('Skipping already claimed document', { docId: context.params.docId });
+      return;
+    }
 
     try {
       const settings = await getSettings();
@@ -117,7 +128,8 @@ export const processQueue = onDocumentCreated(
       logError('processQueue error', { error: (err as Error).message });
       await docRef.update({
         status: 'failed',
-        error: (err as Error).message,
+        // 2026-12-10 14:57 +03: generic text in the client-readable doc; the detail stays in the server log above, #2272
+        error: QUEUE_ERROR_GENERIC,
         processedAt: FieldValue.serverTimestamp(),
       });
     }

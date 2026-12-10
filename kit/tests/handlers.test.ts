@@ -79,10 +79,21 @@ describe('callable handleOtp', () => {
 describe('processQueue', () => {
   const event = (data: Record<string, unknown>) => {
     const updates: Array<Record<string, unknown>> = [];
+    // 2026-12-10 14:59 +03: the ref has get() and keeps the merged state, the queue claim runs in a transaction, #2272
+    let state = { ...data };
     return {
       updates,
       ev: {
-        data: { data: () => data, ref: { update: async (u: Record<string, unknown>) => void updates.push(u) } },
+        data: {
+          data: () => data,
+          ref: {
+            get: async () => ({ exists: true, data: () => state }),
+            update: async (u: Record<string, unknown>) => {
+              state = { ...state, ...u };
+              updates.push(u);
+            },
+          },
+        },
         params: { docId: 'doc1' },
       },
     };

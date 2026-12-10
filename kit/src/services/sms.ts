@@ -37,7 +37,7 @@ import { createClient } from '../kwtsms-client';
 import { getSettings, getSyncData } from '../config';
 import type { Settings, SyncData } from '../config';
 import { resolveMessage } from './templates';
-import { writeLog, debug, info, error as logError } from './logger';
+import { writeLog, debug, info, error as logError, maskPhone } from './logger';
 import type { LogTrigger } from './logger';
 
 export interface SendPipelineInput {
@@ -158,7 +158,8 @@ export async function buildSendPipeline(input: SendPipelineInput): Promise<SendP
   const [validNumbers, skippedNumbers] = filterByCoverage(processedNumbers, coverage);
 
   if (skippedNumbers.length > 0) {
-    await debug('Numbers skipped (no coverage)', { skipped: skippedNumbers });
+    // 2026-12-10 14:57 +03: mask skipped numbers in the debug log, #2272
+    await debug('Numbers skipped (no coverage)', { skipped: skippedNumbers.map(maskPhone) });
   }
 
   if (validNumbers.length === 0) {

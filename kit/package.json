@@ -37,7 +37,7 @@
   "dependencies": {
     "firebase-admin": "^14.2.0",
     "firebase-functions": "^7.4.0",
-    "kwtsms": "^0.5.2"
+    "kwtsms": "0.5.2"
   },
   "devDependencies": {
     "@eslint/js": "^9.0.0",

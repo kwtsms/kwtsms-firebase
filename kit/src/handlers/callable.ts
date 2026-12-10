@@ -28,7 +28,7 @@
 
 import { HttpsError, onCall } from 'firebase-functions/https';
 import { getSettings, getSyncData } from '../config';
-import { region, SECRETS } from '../params';
+import { enforceAppCheckOption, maxMessageLength, maxRecipientsPerCall, region, requiredClaim, SECRETS } from '../params';
 import { buildSendPipeline } from '../services/sms';
 import { checkSendRateLimit } from '../services/rate-limit';
 import { info, error as logError } from '../services/logger';
@@ -44,7 +44,8 @@ interface SendSmsRequest {
 }
 
 // 2026-11-16 02:05 +03: 2nd gen onCall; request.data and request.auth replace (data, context), int-firebase-auth
-export const sendSms = onCall({ region, secrets: SECRETS }, async (request) => {
+// 2026-12-10 14:57 +03: enforceAppCheck from the ENFORCE_APP_CHECK param (default true), #2272
+export const sendSms = onCall({ region, secrets: SECRETS, enforceAppCheck: enforceAppCheckOption }, async (request) => {
   const data = (request.data ?? {}) as SendSmsRequest;
   const context = { auth: request.auth };
   // Require authentication
@@ -52,8 +53,37 @@ export const sendSms = onCall({ region, secrets: SECRETS }, async (request) => {
     throw new HttpsError('unauthenticated', 'Authentication required.');
   }
 
-  if (!data.to) {
+  // 2026-12-10 14:57 +03: optional custom claim gate (REQUIRED_CLAIM, empty = off), #2272
+  const claim = requiredClaim.value();
+  if (claim && context.auth.token?.[claim] !== true) {
+    throw new HttpsError('permission-denied', 'Not allowed to send SMS.');
+  }
+
+  if (!data.to || typeof data.to !== 'string') {
     throw new HttpsError('invalid-argument', 'Field "to" is required.');
+  }
+
+  // 2026-12-10 15:01 +03: an int param read without a deployed value is 0, so fall back to the documented
+  // defaults (20 recipients, 1000 characters) instead of rejecting everything, #2272
+  const maxRecipients = maxRecipientsPerCall.value() || 20;
+  const maxLength = maxMessageLength.value() || 1000;
+
+  // 2026-12-10 14:57 +03: cap recipients per call (MAX_RECIPIENTS_PER_CALL, default 20), #2272
+  const recipients = data.to.split(',').map((n) => n.trim()).filter(Boolean).length;
+  if (recipients > maxRecipients) {
+    throw new HttpsError('invalid-argument', `Too many recipients (max ${maxRecipients}).`);
+  }
+
+  // 2026-12-10 14:57 +03: cap message length (MAX_MESSAGE_LENGTH, default 1000), counting template data too, #2272
+  const templateChars = Object.values(data.templateData ?? {}).reduce(
+    (sum: number, v) => sum + (typeof v === 'string' ? v.length : 0),
+    0
+  );
+  if (
+    (typeof data.message === 'string' ? data.message.length : 0) > maxLength ||
+    templateChars > maxLength
+  ) {
+    throw new HttpsError('invalid-argument', `Message too long (max ${maxLength} characters).`);
   }
 
   if (!data.message && !data.template) {

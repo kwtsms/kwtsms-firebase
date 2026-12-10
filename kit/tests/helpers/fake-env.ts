@@ -57,7 +57,18 @@ export function installFakes(): Fakes {
       fakes.docs.set(path, opts?.merge ? { ...fakes.docs.get(path), ...data } : data);
     },
     update: async (data: Record<string, unknown>) => {
-      fakes.docs.set(path, { ...fakes.docs.get(path), ...data });
+      // 2026-12-10 14:58 +03: resolve FieldValue.increment against the stored number so counters
+      // (OTP attempts) can be asserted, #2272
+      const old = fakes.docs.get(path) ?? {};
+      const next: Record<string, unknown> = { ...old };
+      for (const [k, v] of Object.entries(data)) {
+        const op = v as { constructor?: { name?: string }; operand?: number } | null;
+        next[k] =
+          op && op.constructor?.name === 'NumericIncrementTransform'
+            ? ((old[k] as number) ?? 0) + (op.operand as number)
+            : v;
+      }
+      fakes.docs.set(path, next);
     },
     delete: async () => {
       fakes.docs.delete(path);
@@ -72,13 +83,25 @@ export function installFakes(): Fakes {
       return docRef(`${name}/auto`);
     },
   }));
-  mock.method(Firestore.prototype, 'runTransaction', async (fn: (tx: unknown) => unknown) =>
-    fn({
-      get: async (ref: { get: () => Promise<unknown> }) => ref.get(),
-      set: (ref: { set: (d: unknown) => Promise<void> }, d: unknown) => ref.set(d),
-      update: (ref: { update: (d: unknown) => Promise<void> }, d: unknown) => ref.update(d),
-    })
-  );
+  // 2026-12-10 14:58 +03: transactions run one at a time (a promise chain), like the serialisable
+  // outcome of Firestore transactions on one document; writes are applied when the callback returns
+  // (buffered, as in Firestore), and delete is supported, so race tests with Promise.all are honest, #2272
+  let txChain: Promise<unknown> = Promise.resolve();
+  mock.method(Firestore.prototype, 'runTransaction', (fn: (tx: unknown) => Promise<unknown>) => {
+    const run = txChain.then(async () => {
+      const writes: Array<() => Promise<void>> = [];
+      const result = await fn({
+        get: async (ref: { get: () => Promise<unknown> }) => ref.get(),
+        set: (ref: { set: (d: unknown) => Promise<void> }, d: unknown) => void writes.push(() => ref.set(d)),
+        update: (ref: { update: (d: unknown) => Promise<void> }, d: unknown) => void writes.push(() => ref.update(d)),
+        delete: (ref: { delete: () => Promise<void> }) => void writes.push(() => ref.delete()),
+      });
+      for (const w of writes) await w();
+      return result;
+    });
+    txChain = run.catch(() => undefined);
+    return run;
+  });
 
   // The kwtsms library posts with https.request: capture the payload, answer from apiReply.
   mock.method(https, 'request', ((opts: { path: string }, cb: (res: EventEmitter) => void) => {

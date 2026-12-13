@@ -1,8 +1,5 @@
 /**
  * FILE:      kit/src/config.ts
- * CREATED:   2026-11-16 02:05 +03
- * TASK:      int-firebase-auth
- * AUTHOR:    M Alhassoun
  * WHAT:      Kit params plus Firestore runtime settings and cache of the kwtSMS function kit.
  * WHY:       Ported from functions/src/config.ts of the Firebase Extension (Extensions shut down
  *            2027-03-31); behaviour is kept, changes are marked with dated comments.
@@ -25,7 +22,7 @@
  *   - handlers/*: all handlers read config before processing
  */
 
-// 2026-11-16 02:05 +03: firebase-admin 14 dropped the admin.firestore namespace, modular import, int-firebase-auth
+// firebase-admin 14 dropped the admin.firestore namespace, modular import
 import { Timestamp, getFirestore } from 'firebase-admin/firestore';
 import { appName, kwtsmsPassword, kwtsmsUsername, otpCollection, smsCollection, smsLogsCollection, smsTemplatesCollection } from './params';
 
@@ -62,8 +59,8 @@ export const DEFAULTS: Settings = {
   debug_logging: false,
   default_country_code: '965',
   selected_sender_id: 'KWT-SMS',
-  // 2026-11-16 02:05 +03: getter so the APP_NAME param is read at call time, never at module load
-  // (params must not resolve during deploy discovery), int-firebase-auth
+  // getter so the APP_NAME param is read at call time, never at module load
+  // (params must not resolve during deploy discovery)
   get app_name(): string {
     return appName.value() || 'My App';
   },
@@ -86,7 +83,7 @@ export function clearConfigCache(): void {
 
 export function getCredentials(): { username: string; password: string } {
   return {
-    // 2026-11-16 02:05 +03: secrets via defineSecret, bound on every function, int-firebase-auth
+    // secrets via defineSecret, bound on every function
     username: kwtsmsUsername.value() || '',
     password: kwtsmsPassword.value() || '',
   };
@@ -104,9 +101,9 @@ export function getCollectionNames(): CollectionNames {
 // --- Firestore Runtime Settings ---
 
 /**
- * 2026-11-16 02:05 +03: instance id the Firebase CLI sets for each kit instance (replaces
+ * instance id the Firebase CLI sets for each kit instance (replaces
  * EXT_INSTANCE_ID). Not a param, read straight from the environment; undefined when the code
- * is deployed standalone, int-firebase-auth
+ * is deployed standalone
  */
 export function getInstanceId(): string | undefined {
   return process.env.FIREBASE_KIT_INSTANCE_ID || undefined;

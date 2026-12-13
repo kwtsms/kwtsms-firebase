@@ -7,7 +7,7 @@ function codeBlock(code: string): string {
   return `<div class="code-block">${code}</div>`;
 }
 
-// 2026-11-05 10:04 +03: code examples use the 965XXXXXXXX placeholder instead of a sample mobile that belonged to a real person, int-testnumber
+// code examples use the 965XXXXXXXX placeholder instead of a sample mobile that belonged to a real person
 const SECTIONS = [
   {
     icon: 'orange',
@@ -100,7 +100,7 @@ console.<span class="func">log</span>(result.data); <span class="comment">// { s
     icon: 'orange',
     iconSvg: '<svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>',
     title: 'Troubleshooting',
-    // 2026-10-22 15:35 +03: ERR028 row corrected below. Duplicate SMS protection is opt-in per account with its own window, never a fixed 15 s.
+    // ERR028 row corrected below. Duplicate SMS protection is opt-in per account with its own window, never a fixed 15 s.
     desc: 'Common issues and solutions',
     body: `<h4>SMS not sending</h4>
       <ul>

@@ -1,8 +1,5 @@
 /**
  * FILE:      kit/src/index.ts
- * CREATED:   2026-11-16 02:05 +03
- * TASK:      int-firebase-auth
- * AUTHOR:    M Alhassoun
  * WHAT:      Entry point of the kwtSMS function kit: exports the six Cloud Functions,
  *            declares IAM roles, required APIs and lifecycle hooks.
  * WHY:       Replaces the Firebase Extension entry point (Extensions shut down 2027-03-31).
@@ -24,24 +21,24 @@ import { getApps, initializeApp } from 'firebase-admin/app';
 import { requiresAPI, requiresRole, setGlobalOptions } from 'firebase-functions';
 import { afterFirstDeploy, afterRedeploy } from 'firebase-functions/lifecycle';
 
-// 2026-11-16 02:05 +03: initialise Admin once, same as the extension entry point, int-firebase-auth
+// initialise Admin once, same as the extension entry point
 if (getApps().length === 0) {
   initializeApp();
 }
 
-// 2026-11-16 02:05 +03: global options only when deployed standalone. As a kit, the user's wrapping
-// code owns them and a second call would warn (migration guide step 9), int-firebase-auth
+// global options only when deployed standalone. As a kit, the user's wrapping
+// code owns them and a second call would warn (migration guide step 9)
 if (!process.env.FIREBASE_KIT_INSTANCE_ID) {
   setGlobalOptions({ maxInstances: 10 });
 }
 
-// 2026-11-16 02:05 +03: extension.yaml `roles: datastore.user` becomes a declarative role; every
-// function of the codebase runs with it (migration guide step 6), int-firebase-auth
+// extension.yaml `roles: datastore.user` becomes a declarative role; every
+// function of the codebase runs with it (migration guide step 6)
 requiresRole('roles/datastore.user');
 requiresAPI('firestore.googleapis.com', 'Reads and writes the SMS queue, templates, logs, OTP codes and settings.');
 
-// 2026-11-16 02:05 +03: extension.yaml lifecycleEvents onInstall/onUpdate become code hooks, both
-// run the same idempotent task, int-firebase-auth
+// extension.yaml lifecycleEvents onInstall/onUpdate become code hooks, both
+// run the same idempotent task
 afterFirstDeploy({ task: { function: 'onInstallHandler', body: { data: {} } } });
 afterRedeploy({ task: { function: 'onInstallHandler', body: { data: {} } } });
 

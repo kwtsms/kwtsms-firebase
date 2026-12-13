@@ -10,7 +10,7 @@
  *   - services/otp.ts: OTP cooldown (handled separately via OTP doc)
  */
 
-// 2026-12-06 10:55 +03: firebase-admin 14 removed the namespaced API; use modular imports, #1663
+// firebase-admin 14 removed the namespaced API; use modular imports
 import { getFirestore, FieldValue } from 'firebase-admin/firestore';
 
 const RATE_LIMIT_COLLECTION = 'sms_rate_limits';
@@ -21,8 +21,8 @@ const MAX_SENDS_PER_WINDOW = 10;
  * Check and increment the rate limit counter for a key.
  * Returns true if the request should be rejected (rate limited).
  */
-// 2026-12-10 15:32 +03: optional per-call limit and window so the OTP handler can use longer windows
-// per uid and per IP with the same transactional counter; defaults keep the old 10 per minute, #2272
+// optional per-call limit and window so the OTP handler can use longer windows
+// per uid and per IP with the same transactional counter; defaults keep the old 10 per minute
 export async function checkSendRateLimit(
   key: string,
   maxPerWindow: number = MAX_SENDS_PER_WINDOW,

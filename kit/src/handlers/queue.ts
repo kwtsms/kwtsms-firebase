@@ -1,8 +1,5 @@
 /**
  * FILE:      kit/src/handlers/queue.ts
- * CREATED:   2026-11-16 02:05 +03
- * TASK:      int-firebase-auth
- * AUTHOR:    M Alhassoun
  * WHAT:      2nd gen Firestore onCreate queue trigger of the kwtSMS function kit.
  * WHY:       Ported from functions/src/handlers/queue.ts of the Firebase Extension (Extensions shut down
  *            2027-03-31); behaviour is kept, changes are marked with dated comments.
@@ -31,7 +28,7 @@
  */
 
 import { onDocumentCreated } from 'firebase-functions/firestore';
-// 2026-11-16 02:05 +03: firebase-admin 14 dropped the admin.firestore namespace, modular import, int-firebase-auth
+// firebase-admin 14 dropped the admin.firestore namespace, modular import
 import { FieldValue, getFirestore } from 'firebase-admin/firestore';
 import { getSettings, getSyncData } from '../config';
 import { expr } from 'firebase-functions/params';
@@ -39,12 +36,12 @@ import { region, SECRETS, smsCollection } from '../params';
 import { buildSendPipeline } from '../services/sms';
 import { debug, error as logError } from '../services/logger';
 
-// 2026-12-10 14:57 +03: error text written to the queue doc when processing throws, #2272
+// error text written to the queue doc when processing throws
 const QUEUE_ERROR_GENERIC = 'Processing failed. See the function logs.';
 
-// 2026-11-16 02:05 +03: 2nd gen onDocumentCreated; the collection is the SMS_COLLECTION param used as a
+// 2nd gen onDocumentCreated; the collection is the SMS_COLLECTION param used as a
 // trigger-path placeholder via the expr tag (a plain template literal would freeze the text 'params.SMS_COLLECTION'), region comes from LOCATION, secrets bound explicitly (migration guide
-// steps 3 and 4), int-firebase-auth
+// steps 3 and 4)
 export const processQueue = onDocumentCreated(
   { document: expr`${smsCollection}/{docId}`, region, secrets: SECRETS },
   async (event) => {
@@ -87,8 +84,8 @@ export const processQueue = onDocumentCreated(
       return;
     }
 
-    // 2026-12-10 14:57 +03: claim the document in a transaction (read status, set 'processing', skip if
-    // another delivery of the same event already claimed it); the plain check above races, #2272
+    // claim the document in a transaction (read status, set 'processing', skip if
+    // another delivery of the same event already claimed it); the plain check above races
     const claimed = await getFirestore().runTransaction(async (tx) => {
       const fresh = await tx.get(docRef);
       const status = fresh.data()?.status;
@@ -117,9 +114,9 @@ export const processQueue = onDocumentCreated(
         trigger: 'queue',
       });
 
-      // 2026-12-10 15:13 +03: the app user who wrote the queue doc may read it, so it gets the gateway error CODE
+      // the app user who wrote the queue doc may read it, so it gets the gateway error CODE
       // only, and the reply without description and balance-after (account state); full text stays in the server
-      // log. Onyx #2272 c31771.
+      // log
       const raw = (result.response || null) as Record<string, unknown> | null;
       const code = raw && typeof raw.code === 'string' ? raw.code : null;
       let response: Record<string, unknown> | null = null;
@@ -142,7 +139,7 @@ export const processQueue = onDocumentCreated(
       logError('processQueue error', { error: (err as Error).message });
       await docRef.update({
         status: 'failed',
-        // 2026-12-10 14:57 +03: generic text in the client-readable doc; the detail stays in the server log above, #2272
+        // generic text in the client-readable doc; the detail stays in the server log above
         error: QUEUE_ERROR_GENERIC,
         processedAt: FieldValue.serverTimestamp(),
       });

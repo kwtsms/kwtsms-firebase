@@ -7,7 +7,7 @@ import { bindToggles } from '../components/toggle';
 import { SETTINGS_DEFAULTS } from '../types';
 import type { Settings, SyncData } from '../types';
 
-// 2026-10-22 15:35 +03: banner text corrected. Test messages hold credits until deleted from the Sending Queue.
+// banner text corrected. Test messages hold credits until deleted from the Sending Queue.
 function warningBanner(): string {
   return `<div class="warning-banner" id="test-warning">
     <svg viewBox="0 0 24 24"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
@@ -88,7 +88,7 @@ function renderContent(settings: Settings, sync: SyncData | null): string {
     <div class="card" style="margin-top:20px;">
       <div class="card-header"><div><h3>Send Test SMS</h3><p>Send a test message using current settings${settings.test_mode ? ' (test mode ON, no delivery)' : ' (LIVE mode, credits will be consumed)'}</p></div></div>
       <div class="card-body" style="padding:16px 20px;">
-        <!-- 2026-11-05 10:04 +03: 965XXXXXXXX placeholder replaces a sample mobile that belonged to a real person, int-testnumber -->
+        <!-- 965XXXXXXXX placeholder replaces a sample mobile that belonged to a real person -->
         <div class="setting-row">
           <div class="setting-info"><div class="setting-label">Phone Numbers</div>
             <div class="setting-desc">Comma-separated, include country code (e.g. 965XXXXXXXX, 96612345678)</div></div>

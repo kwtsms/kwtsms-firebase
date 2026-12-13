@@ -1,8 +1,5 @@
 /**
  * FILE:      kit/src/services/rate-limit.ts
- * CREATED:   2026-11-16 02:05 +03
- * TASK:      int-firebase-auth
- * AUTHOR:    M Alhassoun
  * WHAT:      Send rate limit service of the kwtSMS function kit.
  * WHY:       Ported from functions/src/services/rate-limit.ts of the Firebase Extension (Extensions shut down
  *            2027-03-31); behaviour is kept, changes are marked with dated comments.
@@ -22,7 +19,7 @@
  *   - services/otp.ts: OTP cooldown (handled separately via OTP doc)
  */
 
-// 2026-11-16 02:05 +03: firebase-admin 14 dropped the admin.firestore namespace, modular import, int-firebase-auth
+// firebase-admin 14 dropped the admin.firestore namespace, modular import
 import { FieldValue, getFirestore } from 'firebase-admin/firestore';
 
 const RATE_LIMIT_COLLECTION = 'sms_rate_limits';
@@ -33,8 +30,8 @@ const MAX_SENDS_PER_WINDOW = 10;
  * Check and increment the rate limit counter for a key.
  * Returns true if the request should be rejected (rate limited).
  */
-// 2026-12-10 14:57 +03: optional per-call limit and window so the OTP handler can use longer windows
-// per uid and per IP with the same transactional counter; defaults keep the old 10 per minute, #2272
+// optional per-call limit and window so the OTP handler can use longer windows
+// per uid and per IP with the same transactional counter; defaults keep the old 10 per minute
 export async function checkSendRateLimit(
   key: string,
   maxPerWindow: number = MAX_SENDS_PER_WINDOW,

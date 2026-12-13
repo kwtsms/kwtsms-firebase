@@ -1,8 +1,5 @@
 /**
  * FILE:      kit/src/handlers/callable.ts
- * CREATED:   2026-11-16 02:05 +03
- * TASK:      int-firebase-auth
- * AUTHOR:    M Alhassoun
  * WHAT:      2nd gen callable sendSms of the kwtSMS function kit.
  * WHY:       Ported from functions/src/handlers/callable.ts of the Firebase Extension (Extensions shut down
  *            2027-03-31); behaviour is kept, changes are marked with dated comments.
@@ -43,8 +40,8 @@ interface SendSmsRequest {
   sender?: string;
 }
 
-// 2026-11-16 02:05 +03: 2nd gen onCall; request.data and request.auth replace (data, context), int-firebase-auth
-// 2026-12-10 14:57 +03: enforceAppCheck from the ENFORCE_APP_CHECK param (default true), #2272
+// 2nd gen onCall; request.data and request.auth replace (data, context)
+// enforceAppCheck from the ENFORCE_APP_CHECK param (default true)
 export const sendSms = onCall({ region, secrets: SECRETS, enforceAppCheck: enforceAppCheckOption }, async (request) => {
   const data = (request.data ?? {}) as SendSmsRequest;
   const context = { auth: request.auth };
@@ -53,7 +50,7 @@ export const sendSms = onCall({ region, secrets: SECRETS, enforceAppCheck: enfor
     throw new HttpsError('unauthenticated', 'Authentication required.');
   }
 
-  // 2026-12-10 14:57 +03: optional custom claim gate (REQUIRED_CLAIM, empty = off), #2272
+  // optional custom claim gate (REQUIRED_CLAIM, empty = off)
   const claim = requiredClaim.value();
   if (claim && context.auth.token?.[claim] !== true) {
     throw new HttpsError('permission-denied', 'Not allowed to send SMS.');
@@ -63,18 +60,18 @@ export const sendSms = onCall({ region, secrets: SECRETS, enforceAppCheck: enfor
     throw new HttpsError('invalid-argument', 'Field "to" is required.');
   }
 
-  // 2026-12-10 15:01 +03: an int param read without a deployed value is 0, so fall back to the documented
-  // defaults (20 recipients, 1000 characters) instead of rejecting everything, #2272
+  // an int param read without a deployed value is 0, so fall back to the documented
+  // defaults (20 recipients, 1000 characters) instead of rejecting everything
   const maxRecipients = maxRecipientsPerCall.value() || 20;
   const maxLength = maxMessageLength.value() || 1000;
 
-  // 2026-12-10 14:57 +03: cap recipients per call (MAX_RECIPIENTS_PER_CALL, default 20), #2272
+  // cap recipients per call (MAX_RECIPIENTS_PER_CALL, default 20)
   const recipients = data.to.split(',').map((n) => n.trim()).filter(Boolean).length;
   if (recipients > maxRecipients) {
     throw new HttpsError('invalid-argument', `Too many recipients (max ${maxRecipients}).`);
   }
 
-  // 2026-12-10 14:57 +03: cap message length (MAX_MESSAGE_LENGTH, default 1000), counting template data too, #2272
+  // cap message length (MAX_MESSAGE_LENGTH, default 1000), counting template data too
   const templateChars = Object.values(data.templateData ?? {}).reduce(
     (sum: number, v) => sum + (typeof v === 'string' ? v.length : 0),
     0

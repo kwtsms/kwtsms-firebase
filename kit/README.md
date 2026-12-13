@@ -91,7 +91,7 @@ firebase functions:lifecycle:run afterRedeploy <CODEBASE_NAME>
 
 ## Security
 
-2026-12-10 15:03 +03 (#2272): abuse limits and Firestore rules.
+abuse limits and Firestore rules.
 
 **Callables.** `sendSms` and `handleOtp` need a signed-in user and, by default, an App Check token. `sendSms` is limited to 10 calls per minute per user, 20 recipients and 1000 characters per call, and can be restricted to users with a custom claim (`REQUIRED_CLAIM`). `sendOtp` is limited to 5 sends per 10 minutes per user and 20 per 10 minutes per IP, on top of the 60-second cooldown per phone. Set up [App Check](https://firebase.google.com/docs/app-check) in your client before you deploy, or set `ENFORCE_APP_CHECK=false` while you do.
 

@@ -27,7 +27,7 @@
 - Client libraries: PHP, Python, JavaScript, Ruby, Go, Java, C#, Swift, Kotlin, Rust, Dart, Zig
 - Sender ID registration, transactional and promotional routing, real-time balance and coverage APIs
 
-<!-- 2026-11-16 02:05 +03: PREPARED, NOT ACTIVE (int-firebase-auth). Activating this is a public announcement and needs approval after the npm package is published. To activate: replace this whole comment with the marker comment and the warning block below (Google's step 13 format).
+<!-- Prepared, not active. To activate: replace this whole comment with the marker comment and the warning block below (Google's step 13 format).
 PREPARED, NOT ACTIVE: wrap the next line in an HTML comment opener and closer when activating:
 FIREBASE_EXTENSION_REPLACEMENT: extension="kwtsms-firebase" package="kwtsms-firebase-kit"
 > [!WARNING]
@@ -67,7 +67,7 @@ Install this extension in your Firebase project to send SMS through kwtSMS. Writ
 
 - OTP codes hashed (SHA-256) with timing-safe comparison
 - Rate limiting: 10 sends/min per user (callable), 60s OTP cooldown
-- 2026-12-10 15:33 +03 (#2272): App Check enforced on `sendSms` and `handleOtp` (install param `ENFORCE_APP_CHECK`, default on; set up [App Check](https://firebase.google.com/docs/app-check) in your client first); `sendSms` capped at 20 recipients and 1000 characters per call; OTP sends capped at 5 per 10 minutes per user and 20 per 10 minutes per IP
+- App Check enforced on `sendSms` and `handleOtp` (install param `ENFORCE_APP_CHECK`, default on; set up [App Check](https://firebase.google.com/docs/app-check) in your client first); `sendSms` capped at 20 recipients and 1000 characters per call; OTP sends capped at 5 per 10 minutes per user and 20 per 10 minutes per IP
 - Logs hold masked phone numbers (`965*****123`) and a short caller id; OTP messages are logged without their text; the queue document gets only the gateway error code
 - Generic error messages to prevent phone enumeration
 - Firestore rules with admin custom claim for dashboard access

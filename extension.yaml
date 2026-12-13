@@ -1,4 +1,4 @@
-# 2026-12-06 10:54 +03: runtime nodejs20 -> nodejs22 on all functions (firebase-admin 14 needs Node >=22), #1663
+# runtime nodejs20 -> nodejs22 on all functions (firebase-admin 14 needs Node >=22)
 name: kwtsms-firebase
 version: 1.0.0
 specVersion: v1beta
@@ -158,8 +158,8 @@ params:
     default: My App
     required: false
 
-  # 2026-12-10 15:33 +03: optional switch for App Check on the sendSms and handleOtp callables; default
-  # true, so an existing install that updates is protected unless it opts out, #2272
+  # optional switch for App Check on the sendSms and handleOtp callables; default
+  # true, so an existing install that updates is protected unless it opts out
   - param: ENFORCE_APP_CHECK
     label: Enforce App Check on callables
     description: >-

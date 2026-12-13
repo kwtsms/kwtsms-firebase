@@ -14,13 +14,13 @@
  *   - services/logger.ts: logging
  */
 
-// 2026-12-06 10:54 +03: import from firebase-functions/v1 (v6+ default entrypoint is v2; this extension uses v1 triggers), #1663
+// import from firebase-functions/v1 (v6+ default entrypoint is v2; this extension uses v1 triggers)
 import * as functions from 'firebase-functions/v1';
 import { getSettings, getSyncData } from '../config';
 import { buildSendPipeline } from '../services/sms';
 import { checkSendRateLimit } from '../services/rate-limit';
 import { info, error as logError } from '../services/logger';
-// 2026-12-10 15:32 +03: App Check switch and caps, #2272
+// App Check switch and caps
 import { checkSendCaps, resolveEnforceAppCheck } from '../guards';
 
 interface SendSmsRequest {
@@ -33,7 +33,7 @@ interface SendSmsRequest {
   sender?: string;
 }
 
-// 2026-12-10 15:32 +03: App Check enforced (1st gen runWith, ENFORCE_APP_CHECK param, default true), #2272
+// App Check enforced (1st gen runWith, ENFORCE_APP_CHECK param, default true)
 export const sendSms = functions
   .runWith({ enforceAppCheck: resolveEnforceAppCheck() })
   .https.onCall(async (data: SendSmsRequest, context) => {
@@ -46,7 +46,7 @@ export const sendSms = functions
     throw new functions.https.HttpsError('invalid-argument', 'Field "to" is required.');
   }
 
-  // 2026-12-10 15:32 +03: cap recipients (20) and message length (1000) per call, #2272
+  // cap recipients (20) and message length (1000) per call
   const capError = checkSendCaps(data);
   if (capError) {
     throw new functions.https.HttpsError('invalid-argument', capError);

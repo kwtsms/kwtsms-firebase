@@ -1,6 +1,6 @@
 import { describe, it, before } from 'node:test';
 import * as assert from 'node:assert';
-// 2026-12-06 10:55 +03: firebase-admin 14 removed the namespaced API; use modular imports, #1663
+// firebase-admin 14 removed the namespaced API; use modular imports
 import { getApps, initializeApp } from 'firebase-admin/app';
 import { getFirestore } from 'firebase-admin/firestore';
 import * as crypto from 'crypto';
@@ -11,8 +11,8 @@ if (!getApps().length) {
 }
 
 import { generateCode, storeOtp, verifyOtp, checkCooldown } from '../src/services/otp';
-// 2026-11-05 10:02 +03: OTP phones are only hashed and stored, so placeholders replace
-// real-looking sample mobiles; UNASSIGNED_CC is a never-stored phone (999 is unassigned), int-testnumber
+// OTP phones are only hashed and stored, so placeholders replace
+// real-looking sample mobiles; UNASSIGNED_CC is a never-stored phone (999 is unassigned)
 import { PLACEHOLDER, UNASSIGNED_CC } from './helpers/test-number';
 
 const db = getFirestore();

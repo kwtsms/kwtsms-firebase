@@ -1,8 +1,5 @@
 /**
  * FILE:      kit/tests/hardening.test.ts
- * CREATED:   2026-12-10 14:59 +03
- * TASK:      #2272
- * AUTHOR:    M Alhassoun
  * WHAT:      Unit tests of the security review fixes: no OTP text in logs, OTP quotas, callable
  *            caps and claim gate, transactional OTP cooldown and attempts, masked phones, generic
  *            queue errors, queue double-claim.
@@ -228,7 +225,7 @@ describe('findings 5 and 7: queue claim and generic error', () => {
     assert.ok(!JSON.stringify(failed).includes('secret internal detail'));
     assert.strictEqual(failed.error, 'Processing failed. See the function logs.');
   });
-  // 2026-12-10 15:13 +03: gateway error: code only, no description or balance on the doc (Onyx #2272 c31771)
+  // gateway error: code only, no description or balance on the doc
   it('writes only the gateway error code to the queue doc', async () => {
     fakes.apiReply = { result: 'ERROR', code: 'ERR010', description: 'Account balance is zero' };
     const { ev, updates } = event({ to: FAKE_MOBILE, message: 'Hello' });

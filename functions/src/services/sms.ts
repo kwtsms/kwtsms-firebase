@@ -17,7 +17,7 @@
  *   - services/logger.ts: writes logs
  */
 
-// 2026-12-06 10:55 +03: firebase-admin 14 removed the namespaced API; use modular imports, #1663
+// firebase-admin 14 removed the namespaced API; use modular imports
 import { getFirestore } from 'firebase-admin/firestore';
 import { normalizePhone, findCountryCode } from 'kwtsms';
 import type { SendResult, BulkSendResult } from 'kwtsms';
@@ -25,7 +25,7 @@ import { createClient } from '../kwtsms-client';
 import { getSettings, getSyncData } from '../config';
 import type { Settings, SyncData } from '../config';
 import { resolveMessage } from './templates';
-// 2026-12-10 15:32 +03: maskPhone for the skipped-numbers debug log, #2272
+// maskPhone for the skipped-numbers debug log
 import { writeLog, debug, info, error as logError, maskPhone } from './logger';
 import type { LogTrigger } from './logger';
 
@@ -147,7 +147,7 @@ export async function buildSendPipeline(input: SendPipelineInput): Promise<SendP
   const [validNumbers, skippedNumbers] = filterByCoverage(processedNumbers, coverage);
 
   if (skippedNumbers.length > 0) {
-    // 2026-12-10 15:32 +03: mask skipped numbers in the debug log, #2272
+    // mask skipped numbers in the debug log
     await debug('Numbers skipped (no coverage)', { skipped: skippedNumbers.map(maskPhone) });
   }
 

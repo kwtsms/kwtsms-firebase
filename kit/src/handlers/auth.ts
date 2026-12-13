@@ -1,8 +1,5 @@
 /**
  * FILE:      kit/src/handlers/auth.ts
- * CREATED:   2026-11-16 02:05 +03
- * TASK:      int-firebase-auth
- * AUTHOR:    M Alhassoun
  * WHAT:      v1 Auth onCreate welcome SMS trigger of the kwtSMS function kit.
  * WHY:       Ported from functions/src/handlers/auth.ts of the Firebase Extension (Extensions shut down
  *            2027-03-31); behaviour is kept, changes are marked with dated comments.
@@ -31,9 +28,9 @@ import { region, SECRETS } from '../params';
 import { buildSendPipeline } from '../services/sms';
 import { debug, info, error as logError } from '../services/logger';
 
-// 2026-11-16 02:05 +03: stays on the v1 auth trigger: 2nd gen has no non-blocking Auth onCreate
+// stays on the v1 auth trigger: 2nd gen has no non-blocking Auth onCreate
 // (only beforeUserCreated, which would delay sign-up). v1 and 2nd gen functions share one codebase
-// (migration guide step 3), int-firebase-auth
+// (migration guide step 3)
 export const onUserCreate = functions
   .region(region)
   .runWith({ secrets: SECRETS })

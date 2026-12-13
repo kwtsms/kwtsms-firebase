@@ -1,23 +1,20 @@
 /*
  * FILE:      functions/src/guards.ts
- * CREATED:   2026-12-10 15:32 +03
- * TASK:      #2272
- * AUTHOR:    integration agent
  * WHAT:      Pure abuse guards shared by the callable and queue handlers: App Check switch,
  *            recipient and length caps, and the queue-document response sanitizer.
- * WHY:       Security review #2272 findings ported from the function kit. Kept free of Firebase
+ * WHY:       Abuse guards ported from the function kit. Kept free of Firebase
  *            imports so the logic is unit-testable without the emulator.
  * USAGE:     import { resolveEnforceAppCheck, checkSendCaps, sanitizeQueueResponse } from '../guards';
  * DEPENDS:   nothing
  */
 
-// 2026-12-10 15:32 +03: caps are constants, not extension params (YAGNI; change here and redeploy), #2272
+// caps are constants, not extension params (YAGNI; change here and redeploy)
 export const MAX_RECIPIENTS_PER_CALL = 20;
 export const MAX_MESSAGE_LENGTH = 1000;
 
-// 2026-12-10 15:32 +03: runWith reads enforceAppCheck once at module load. ENFORCE_APP_CHECK is an optional
+// runWith reads enforceAppCheck once at module load. ENFORCE_APP_CHECK is an optional
 // extension param (default true); an unset or empty value means true, only an explicit 'false' turns it
-// off, so a missing value never fails open, #2272
+// off, so a missing value never fails open
 export function resolveEnforceAppCheck(env: Record<string, string | undefined> = process.env): boolean {
   const raw = env.ENFORCE_APP_CHECK;
   return raw === undefined || raw === '' ? true : raw.toLowerCase() !== 'false';
@@ -60,9 +57,9 @@ export interface QueueOutcome {
   error: string | null;
 }
 
-// 2026-12-10 15:32 +03: the app user who wrote the queue doc may read it, so it gets the gateway error CODE
+// the app user who wrote the queue doc may read it, so it gets the gateway error CODE
 // only, and the reply without description, action and balance-after (account state); full text stays in
-// the server log. Same as kit d1780f0, #2272
+// the server log.
 export function sanitizeQueueResponse(rawResponse: unknown, error: string | null | undefined): QueueOutcome {
   const raw = (rawResponse || null) as Record<string, unknown> | null;
   const code = raw && typeof raw.code === 'string' ? raw.code : null;

@@ -1,8 +1,5 @@
 /**
  * FILE:      kit/src/services/sms.ts
- * CREATED:   2026-11-16 02:05 +03
- * TASK:      int-firebase-auth
- * AUTHOR:    M Alhassoun
  * WHAT:      SMS send pipeline of the kwtSMS function kit.
  * WHY:       Ported from functions/src/services/sms.ts of the Firebase Extension (Extensions shut down
  *            2027-03-31); behaviour is kept, changes are marked with dated comments.
@@ -29,7 +26,7 @@
  *   - services/logger.ts: writes logs
  */
 
-// 2026-11-16 02:05 +03: firebase-admin 14 dropped the admin.firestore namespace, modular import, int-firebase-auth
+// firebase-admin 14 dropped the admin.firestore namespace, modular import
 import { getFirestore } from 'firebase-admin/firestore';
 import { normalizePhone, findCountryCode } from 'kwtsms';
 import type { SendResult, BulkSendResult } from 'kwtsms';
@@ -158,7 +155,7 @@ export async function buildSendPipeline(input: SendPipelineInput): Promise<SendP
   const [validNumbers, skippedNumbers] = filterByCoverage(processedNumbers, coverage);
 
   if (skippedNumbers.length > 0) {
-    // 2026-12-10 14:57 +03: mask skipped numbers in the debug log, #2272
+    // mask skipped numbers in the debug log
     await debug('Numbers skipped (no coverage)', { skipped: skippedNumbers.map(maskPhone) });
   }
 

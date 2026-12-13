@@ -35,7 +35,7 @@
   --font-code: 'Fira Code','SF Mono',monospace;
 }
 
-/* 2026-12-06 09:56 +03: new --kwtsms-* tokens for the literals that were hard-coded below (light values = the old literals). Why: light and dark automatically. #2225 */
+/* new --kwtsms-* tokens for the literals that were hard-coded below (light values = the old literals). Why: light and dark automatically. */
 :root {
   --kwtsms-on-primary: #fff;
   --kwtsms-toggle-off: #D1D5DB;
@@ -54,7 +54,7 @@
   color-scheme: light dark;
 }
 
-/* 2026-12-06 09:56 +03: the admin page is our own standalone Firebase Hosting page, so it follows the OS theme. Brand orange #FFA200 and the dark code block are the same in both modes. #2225 */
+/* the admin page is our own standalone Firebase Hosting page, so it follows the OS theme. Brand orange #FFA200 and the dark code block are the same in both modes. */
 @media (prefers-color-scheme: dark) {
   :root {
     --primary-light: #3A2A0C;

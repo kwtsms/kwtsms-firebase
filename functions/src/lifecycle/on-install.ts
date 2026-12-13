@@ -14,9 +14,9 @@
  *   - services/logger.ts: logging
  */
 
-// 2026-12-06 10:54 +03: import from firebase-functions/v1 (v6+ default entrypoint is v2; this extension uses v1 triggers), #1663
+// import from firebase-functions/v1 (v6+ default entrypoint is v2; this extension uses v1 triggers)
 import * as functions from 'firebase-functions/v1';
-// 2026-12-06 10:55 +03: firebase-admin 14 removed the namespaced API; use modular imports, #1663
+// firebase-admin 14 removed the namespaced API; use modular imports
 import { getFirestore, FieldValue } from 'firebase-admin/firestore';
 import { DEFAULT_TEMPLATES } from '../templates/defaults';
 import { DEFAULTS, getCollectionNames } from '../config';

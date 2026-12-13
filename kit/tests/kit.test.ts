@@ -1,8 +1,5 @@
 /**
  * FILE:      kit/tests/kit.test.ts
- * CREATED:   2026-11-16 02:05 +03
- * TASK:      int-firebase-auth
- * AUTHOR:    M Alhassoun
  * WHAT:      Structure tests of the kit: params match extension.yaml names, deploy discovery
  *            manifest (functions, gen, roles, APIs, lifecycle hooks), region mapping.
  * WHY:       Migration keeps end-user values only when param names are unchanged (guide step 4);

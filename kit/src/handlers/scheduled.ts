@@ -1,8 +1,5 @@
 /**
  * FILE:      kit/src/handlers/scheduled.ts
- * CREATED:   2026-11-16 02:05 +03
- * TASK:      int-firebase-auth
- * AUTHOR:    M Alhassoun
  * WHAT:      2nd gen daily sync schedule of the kwtSMS function kit.
  * WHY:       Ported from functions/src/handlers/scheduled.ts of the Firebase Extension (Extensions shut down
  *            2027-03-31); behaviour is kept, changes are marked with dated comments.
@@ -25,13 +22,13 @@
  */
 
 import { onSchedule } from 'firebase-functions/scheduler';
-// 2026-11-16 02:05 +03: firebase-admin 14 dropped the admin.firestore namespace, modular import, int-firebase-auth
+// firebase-admin 14 dropped the admin.firestore namespace, modular import
 import { FieldValue, getFirestore } from 'firebase-admin/firestore';
 import { createClient } from '../kwtsms-client';
 import { region, SECRETS } from '../params';
 import { writeLog, info, error as logError, debug } from '../services/logger';
 
-// 2026-11-16 02:05 +03: 2nd gen onSchedule, same 24 hour cadence, int-firebase-auth
+// 2nd gen onSchedule, same 24 hour cadence
 export const scheduledSync = onSchedule(
   { schedule: 'every 24 hours', region, secrets: SECRETS },
   async () => {

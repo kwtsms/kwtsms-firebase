@@ -1,8 +1,5 @@
 /**
  * FILE:      kit/src/services/templates.ts
- * CREATED:   2026-11-16 02:05 +03
- * TASK:      int-firebase-auth
- * AUTHOR:    M Alhassoun
  * WHAT:      Template service of the kwtSMS function kit.
  * WHY:       Ported from functions/src/services/templates.ts of the Firebase Extension (Extensions shut down
  *            2027-03-31); behaviour is kept, changes are marked with dated comments.
@@ -22,7 +19,7 @@
  *   - services/sms.ts: calls resolveMessage() before sending
  */
 
-// 2026-11-16 02:05 +03: firebase-admin 14 dropped the admin.firestore namespace, modular import, int-firebase-auth
+// firebase-admin 14 dropped the admin.firestore namespace, modular import
 import { getFirestore } from 'firebase-admin/firestore';
 import { getCollectionNames } from '../config';
 

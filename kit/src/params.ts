@@ -1,8 +1,5 @@
 /**
  * FILE:      kit/src/params.ts
- * CREATED:   2026-11-16 02:05 +03
- * TASK:      int-firebase-auth
- * AUTHOR:    M Alhassoun
  * WHAT:      Cloud Functions params and secrets of the kwtSMS function kit.
  * WHY:       Each param of extension.yaml becomes a defineString/defineSecret with the
  *            SAME name, so values of an existing extension instance carry over on
@@ -12,11 +9,11 @@
  * DEPENDS:   firebase-functions/params
  */
 
-// 2026-12-10 14:57 +03: defineBoolean and defineInt for the callable abuse guards, #2272
+// defineBoolean and defineInt for the callable abuse guards
 import { defineBoolean, defineInt, defineSecret, defineString, select } from 'firebase-functions/params';
 import type { Expression } from 'firebase-functions/params';
 
-// 2026-11-16 02:05 +03: secrets, same names as extension.yaml (type: secret), int-firebase-auth
+// secrets, same names as extension.yaml (type: secret)
 export const kwtsmsUsername = defineSecret('KWTSMS_USERNAME', {
   label: 'kwtSMS API Username',
   description: 'Your kwtSMS API username (not your account mobile number).',
@@ -29,7 +26,7 @@ export const kwtsmsPassword = defineSecret('KWTSMS_PASSWORD', {
 /** Every function that talks to the kwtSMS API or sends SMS binds both secrets. */
 export const SECRETS = [kwtsmsUsername, kwtsmsPassword];
 
-// 2026-11-16 02:05 +03: collection params with the extension.yaml defaults, int-firebase-auth
+// collection params with the extension.yaml defaults
 export const smsCollection = defineString('SMS_COLLECTION', {
   label: 'SMS Queue Collection',
   description: 'The Firestore collection to watch for outgoing SMS documents.',
@@ -56,9 +53,9 @@ export const appName = defineString('APP_NAME', {
   default: 'My App',
 });
 
-// 2026-11-16 02:05 +03: LOCATION keeps the extension name. 2nd gen triggers must be co-located
+// LOCATION keeps the extension name. 2nd gen triggers must be co-located
 // with Firestore, so the Firestore multi-region values (nam5, nam7, eur3) are offered too and
-// mapped to a Cloud Run region by the `region` expression at the end of this file, int-firebase-auth
+// mapped to a Cloud Run region by the `region` expression at the end of this file
 export const location = defineString('LOCATION', {
   label: 'Cloud Functions Location',
   description:
@@ -78,8 +75,8 @@ export const location = defineString('LOCATION', {
   }),
 });
 
-// 2026-11-16 02:05 +03: Firestore multi-regions are not Cloud Run regions (deploy hard-fails), so
-// map them to a region inside the multi-region as a deploy-time expression, int-firebase-auth
+// Firestore multi-regions are not Cloud Run regions (deploy hard-fails), so
+// map them to a region inside the multi-region as a deploy-time expression
 export const region: Expression<string> = location
   .equals('nam5')
   .thenElse(
@@ -89,8 +86,8 @@ export const region: Expression<string> = location
       .thenElse('us-central1', location.equals('eur3').thenElse('europe-west1', location))
   );
 
-// 2026-12-10 14:56 +03: abuse guards for the two client callables (sendSms, handleOtp). App Check is enforced by
-// default; the other values cap what one signed-in caller can do per call, #2272
+// abuse guards for the two client callables (sendSms, handleOtp). App Check is enforced by
+// default; the other values cap what one signed-in caller can do per call
 export const enforceAppCheck = defineBoolean('ENFORCE_APP_CHECK', {
   label: 'Enforce App Check on callables',
   description:
@@ -114,9 +111,9 @@ export const requiredClaim = defineString('REQUIRED_CLAIM', {
   default: '',
 });
 
-// 2026-12-10 15:02 +03: onCall reads enforceAppCheck once at module load, and a boolean param with no
+// onCall reads enforceAppCheck once at module load, and a boolean param with no
 // deployed value reads as false (fail open). Resolve it here so an unset ENFORCE_APP_CHECK means true;
-// only an explicit false turns App Check off, #2272
+// only an explicit false turns App Check off
 export function resolveEnforceAppCheck(env: Record<string, string | undefined> = process.env): boolean {
   const raw = env.ENFORCE_APP_CHECK;
   return raw === undefined || raw === '' ? true : raw.toLowerCase() !== 'false';

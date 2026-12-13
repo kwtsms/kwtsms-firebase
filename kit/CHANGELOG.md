@@ -8,7 +8,7 @@
 - Offline unit tests.
 
 ### Security
-- 2026-12-10 15:04 +03 (#2272): hardening after a security review.
+- hardening after a security review.
 - OTP messages are no longer written to `sms_logs`, so a code never appears in your logs.
 - `sendSms` and `handleOtp` require an App Check token by default (`ENFORCE_APP_CHECK`, set it to `false` only while you add App Check to your app).
 - `sendSms` caps recipients (20) and message length (1000) per call; both are configurable, and you can restrict it to users with a custom claim (`REQUIRED_CLAIM`).

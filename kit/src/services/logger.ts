@@ -1,8 +1,5 @@
 /**
  * FILE:      kit/src/services/logger.ts
- * CREATED:   2026-11-16 02:05 +03
- * TASK:      int-firebase-auth
- * AUTHOR:    M Alhassoun
  * WHAT:      Dual logging service of the kwtSMS function kit.
  * WHY:       Ported from functions/src/services/logger.ts of the Firebase Extension (Extensions shut down
  *            2027-03-31); behaviour is kept, changes are marked with dated comments.
@@ -25,7 +22,7 @@
  *   - handlers/*: log trigger-level events
  */
 
-// 2026-11-16 02:05 +03: firebase-admin 14 dropped the admin.firestore namespace, modular import, int-firebase-auth
+// firebase-admin 14 dropped the admin.firestore namespace, modular import
 import { FieldValue, getFirestore } from 'firebase-admin/firestore';
 import * as logger from 'firebase-functions/logger';
 import { getCollectionNames, getInstanceId, getSettings } from '../config';
@@ -48,8 +45,8 @@ export interface LogEntry {
   metadata?: Record<string, unknown>;
 }
 
-// 2026-12-10 14:57 +03: mask a phone for logs, keep the first 3 digits (country code) and the last 3,
-// e.g. 965*****123; short values are fully masked. Accepts a comma separated list, #2272
+// mask a phone for logs, keep the first 3 digits (country code) and the last 3,
+// e.g. 965*****123; short values are fully masked. Accepts a comma separated list
 export function maskPhone(value: string): string {
   return value
     .split(',')
@@ -61,7 +58,7 @@ export function maskPhone(value: string): string {
     .join(',');
 }
 
-// 2026-12-10 14:57 +03: the caller uid is kept only as a short prefix in sms_logs, #2272
+// the caller uid is kept only as a short prefix in sms_logs
 function maskUid(uid: unknown): string {
   const s = String(uid);
   return s.slice(0, 6) + '***';
@@ -73,8 +70,8 @@ export async function writeLog(entry: LogEntry): Promise<void> {
   const collections = getCollectionNames();
   const db = getFirestore();
 
-  // 2026-12-10 14:57 +03: an OTP SMS text carries the code, so no OTP entry may store any text;
-  // phones are masked and callerUid shortened before anything reaches Firestore, #2272
+  // an OTP SMS text carries the code, so no OTP entry may store any text;
+  // phones are masked and callerUid shortened before anything reaches Firestore
   const isOtp = entry.type === 'otp' || entry.trigger === 'otp' || entry.template === 'otp';
   const metadata = entry.metadata && 'callerUid' in entry.metadata
     ? { ...entry.metadata, callerUid: maskUid(entry.metadata.callerUid) }
@@ -98,8 +95,8 @@ export async function writeLog(entry: LogEntry): Promise<void> {
   await db.collection(collections.smsLogs).add(cleanEntry);
 }
 
-// 2026-11-16 02:05 +03: tag Cloud Logging entries with the kit instance id (FIREBASE_KIT_INSTANCE_ID,
-// replaces EXT_INSTANCE_ID); nothing is added when deployed standalone, int-firebase-auth
+// tag Cloud Logging entries with the kit instance id (FIREBASE_KIT_INSTANCE_ID,
+// replaces EXT_INSTANCE_ID); nothing is added when deployed standalone
 function withInstance(data?: Record<string, unknown>): Record<string, unknown> | undefined {
   const instance = getInstanceId();
   return instance ? { ...data, kit_instance: instance } : data;

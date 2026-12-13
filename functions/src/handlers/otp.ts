@@ -17,11 +17,11 @@
  *   - services/logger.ts: logging
  */
 
-// 2026-12-06 10:54 +03: import from firebase-functions/v1 (v6+ default entrypoint is v2; this extension uses v1 triggers), #1663
+// import from firebase-functions/v1 (v6+ default entrypoint is v2; this extension uses v1 triggers)
 import * as functions from 'firebase-functions/v1';
 import { normalizePhone } from 'kwtsms';
 import { getSettings, getSyncData } from '../config';
-// 2026-12-10 15:32 +03: transactional store, quotas, App Check switch, #2272
+// transactional store, quotas, App Check switch
 import * as crypto from 'crypto';
 import { generateCode, storeOtpIfCooledDown, verifyOtp as verifyOtpCode } from '../services/otp';
 import { checkSendRateLimit } from '../services/rate-limit';
@@ -35,7 +35,7 @@ interface OtpRequest {
   code?: string;
 }
 
-// 2026-12-10 15:32 +03: App Check enforced (1st gen runWith, ENFORCE_APP_CHECK param, default true), #2272
+// App Check enforced (1st gen runWith, ENFORCE_APP_CHECK param, default true)
 export const handleOtp = functions
   .runWith({ enforceAppCheck: resolveEnforceAppCheck() })
   .https.onCall(async (data: OtpRequest, context) => {
@@ -78,8 +78,8 @@ export const handleOtp = functions
   return handleVerifyOtp(phone, data.code, context.auth.uid);
 });
 
-// 2026-12-10 15:32 +03: per-caller OTP quotas (the per-phone cooldown alone lets one account spray
-// unlimited numbers): 5 sends per 10 minutes per uid, 20 per 10 minutes per IP. Ported from the kit, #2272
+// per-caller OTP quotas (the per-phone cooldown alone lets one account spray
+// unlimited numbers): 5 sends per 10 minutes per uid, 20 per 10 minutes per IP. Ported from the kit
 export const OTP_UID_LIMIT = 5;
 export const OTP_IP_LIMIT = 20;
 export const OTP_QUOTA_WINDOW_MS = 10 * 60_000;
@@ -105,7 +105,7 @@ async function handleSendOtp(phone: string, callerUid: string, ip?: string) {
     const syncData = await getSyncData();
     const code = generateCode();
 
-    // 2026-12-10 15:32 +03: cooldown check and store are one transaction, #2272
+    // cooldown check and store are one transaction
     const stored = await storeOtpIfCooledDown(phone, code);
     if (!stored) {
       throw new functions.https.HttpsError('internal', 'Failed to send verification code');

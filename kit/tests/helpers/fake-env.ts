@@ -1,8 +1,5 @@
 /**
  * FILE:      kit/tests/helpers/fake-env.ts
- * CREATED:   2026-11-16 02:05 +03
- * TASK:      int-firebase-auth
- * AUTHOR:    M Alhassoun
  * WHAT:      Offline test harness: kit env values, an in-memory Firestore, a stub for the
  *            kwtSMS HTTPS call.
  * WHY:       Unit tests must run with no network, no credentials and no emulator. Nothing
@@ -57,8 +54,8 @@ export function installFakes(): Fakes {
       fakes.docs.set(path, opts?.merge ? { ...fakes.docs.get(path), ...data } : data);
     },
     update: async (data: Record<string, unknown>) => {
-      // 2026-12-10 14:58 +03: resolve FieldValue.increment against the stored number so counters
-      // (OTP attempts) can be asserted, #2272
+      // resolve FieldValue.increment against the stored number so counters
+      // (OTP attempts) can be asserted
       const old = fakes.docs.get(path) ?? {};
       const next: Record<string, unknown> = { ...old };
       for (const [k, v] of Object.entries(data)) {
@@ -83,9 +80,9 @@ export function installFakes(): Fakes {
       return docRef(`${name}/auto`);
     },
   }));
-  // 2026-12-10 14:58 +03: transactions run one at a time (a promise chain), like the serialisable
+  // transactions run one at a time (a promise chain), like the serialisable
   // outcome of Firestore transactions on one document; writes are applied when the callback returns
-  // (buffered, as in Firestore), and delete is supported, so race tests with Promise.all are honest, #2272
+  // (buffered, as in Firestore), and delete is supported, so race tests with Promise.all are honest
   let txChain: Promise<unknown> = Promise.resolve();
   mock.method(Firestore.prototype, 'runTransaction', (fn: (tx: unknown) => Promise<unknown>) => {
     const run = txChain.then(async () => {

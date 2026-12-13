@@ -1,2 +1,2 @@
-# 2026-12-10 15:01 +03: track the lockfile (root .gitignore ignores kit/package-lock.json); reproducible installs, #2272
+# track the lockfile (root .gitignore ignores kit/package-lock.json); reproducible installs
 !package-lock.json

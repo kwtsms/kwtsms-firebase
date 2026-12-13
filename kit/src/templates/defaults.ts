@@ -1,8 +1,5 @@
 /**
  * FILE:      kit/src/templates/defaults.ts
- * CREATED:   2026-11-16 02:05 +03
- * TASK:      int-firebase-auth
- * AUTHOR:    M Alhassoun
  * WHAT:      Default template definitions of the kwtSMS function kit.
  * WHY:       Ported from functions/src/templates/defaults.ts of the Firebase Extension (Extensions shut down
  *            2027-03-31); behaviour is kept, changes are marked with dated comments.

@@ -1,8 +1,5 @@
 /*
  * FILE:      functions/tests/guards.test.ts
- * CREATED:   2026-12-10 15:33 +03
- * TASK:      #2272
- * AUTHOR:    integration agent
  * WHAT:      Pure unit tests for the security fixes: phone and uid masking, OTP preview masking,
  *            queue response sanitizing, send caps, App Check switch.
  * WHY:       These behaviours need no Firestore, so they run without the emulator.

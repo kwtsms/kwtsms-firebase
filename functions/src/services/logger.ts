@@ -13,9 +13,9 @@
  *   - handlers/*: log trigger-level events
  */
 
-// 2026-12-06 10:55 +03: firebase-admin 14 removed the namespaced API; use modular imports, #1663
+// firebase-admin 14 removed the namespaced API; use modular imports
 import { getFirestore, FieldValue } from 'firebase-admin/firestore';
-// 2026-12-06 10:54 +03: import from firebase-functions/v1 (v6+ default entrypoint is v2; this extension uses v1 triggers), #1663
+// import from firebase-functions/v1 (v6+ default entrypoint is v2; this extension uses v1 triggers)
 import * as functions from 'firebase-functions/v1';
 import { getCollectionNames, getSettings } from '../config';
 
@@ -37,8 +37,8 @@ export interface LogEntry {
   metadata?: Record<string, unknown>;
 }
 
-// 2026-12-10 15:31 +03: mask a phone for logs, keep the first 3 digits (country code) and the last 3,
-// e.g. 965*****123; short values are fully masked. Accepts a comma separated list. Ported from the kit, #2272
+// mask a phone for logs, keep the first 3 digits (country code) and the last 3,
+// e.g. 965*****123; short values are fully masked. Accepts a comma separated list. Ported from the kit
 export function maskPhone(value: string): string {
   return value
     .split(',')
@@ -50,7 +50,7 @@ export function maskPhone(value: string): string {
     .join(',');
 }
 
-// 2026-12-10 15:31 +03: the caller uid is kept only as a short prefix in sms_logs, #2272
+// the caller uid is kept only as a short prefix in sms_logs
 export function maskUid(uid: unknown): string {
   const s = String(uid);
   return s.slice(0, 6) + '***';
@@ -58,9 +58,9 @@ export function maskUid(uid: unknown): string {
 
 export const OTP_PREVIEW = '[otp]';
 
-// 2026-12-10 15:31 +03: pure shaping of a log entry before it reaches Firestore (testable without the
+// pure shaping of a log entry before it reaches Firestore (testable without the
 // emulator): OTP entries never keep any message text (it carries the code), phones are masked and callerUid
-// is shortened, #2272
+// is shortened
 export function sanitizeLogEntry(entry: LogEntry): LogEntry {
   const isOtp = entry.type === 'otp' || entry.trigger === 'otp' || entry.template === 'otp';
   const metadata =

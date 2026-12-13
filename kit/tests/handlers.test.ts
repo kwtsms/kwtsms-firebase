@@ -1,8 +1,5 @@
 /**
  * FILE:      kit/tests/handlers.test.ts
- * CREATED:   2026-11-16 02:05 +03
- * TASK:      int-firebase-auth
- * AUTHOR:    M Alhassoun
  * WHAT:      Unit tests of the 2nd gen handlers through firebase-functions-test wrap().
  * WHY:       Proves the port keeps the extension behaviour: auth required, input validation,
  *            test mode by default (test=1), queue idempotency, no network, no real SMS.
@@ -79,7 +76,7 @@ describe('callable handleOtp', () => {
 describe('processQueue', () => {
   const event = (data: Record<string, unknown>) => {
     const updates: Array<Record<string, unknown>> = [];
-    // 2026-12-10 14:59 +03: the ref has get() and keeps the merged state, the queue claim runs in a transaction, #2272
+    // the ref has get() and keeps the merged state, the queue claim runs in a transaction
     let state = { ...data };
     return {
       updates,

@@ -1,4 +1,4 @@
-// 2026-11-16 02:05 +03: lint config for the kit (flat config, typescript-eslint recommended), int-firebase-auth
+// lint config for the kit (flat config, typescript-eslint recommended)
 import js from '@eslint/js';
 import tseslint from 'typescript-eslint';
 

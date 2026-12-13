@@ -4,8 +4,8 @@ import { db, seedSettings, seedSync, cleanUp } from './setup';
 import { buildSendPipeline } from '../src/services/sms';
 import { runSync } from '../src/handlers/scheduled';
 import { getSettings, getSyncData, clearConfigCache } from '../src/config';
-// 2026-11-05 10:03 +03: live sends (test=1) go only to KWTSMS_TEST_NUMBER and skip when it is
-// unset; sample mobiles here belonged to real people, int-testnumber
+// live sends (test=1) go only to KWTSMS_TEST_NUMBER and skip when it is
+// unset; sample mobiles here belonged to real people
 import { PLACEHOLDER, requireNumber, variants } from './helpers/test-number';
 
 describe('Integration Tests (real kwtSMS API, test=1)', () => {
@@ -40,7 +40,7 @@ describe('Integration Tests (real kwtSMS API, test=1)', () => {
 
   describe('SMS Send Pipeline (real API, test=1)', () => {
     it('sends SMS with inline message in test mode', async (t) => {
-      // 2026-11-05 10:03 +03: env test number instead of a hard-coded mobile, int-testnumber
+      // env test number instead of a hard-coded mobile
       const to = requireNumber(t);
       if (!to) return;
       const settings = await getSettings();
@@ -59,7 +59,7 @@ describe('Integration Tests (real kwtSMS API, test=1)', () => {
     });
 
     it('sends SMS with template', async (t) => {
-      // 2026-11-05 10:03 +03: env test number instead of a hard-coded mobile, int-testnumber
+      // env test number instead of a hard-coded mobile
       const to = requireNumber(t);
       if (!to) return;
       // Seed a template first
@@ -98,7 +98,7 @@ describe('Integration Tests (real kwtSMS API, test=1)', () => {
       settings.gateway_enabled = false;
 
       const result = await buildSendPipeline({
-        // 2026-11-05 10:03 +03: pass-through only (gateway off, never sent), placeholder, int-testnumber
+        // pass-through only (gateway off, never sent), placeholder
         to: PLACEHOLDER,
         message: 'Should not send',
         settings,
@@ -111,8 +111,8 @@ describe('Integration Tests (real kwtSMS API, test=1)', () => {
     });
 
     it('prepends country code to local number', async (t) => {
-      // 2026-11-05 10:03 +03: this test sent live to a hard-coded Saudi mobile; it now sends the
-      // local part of KWTSMS_TEST_NUMBER with default code 965, the only allowed live target, int-testnumber
+      // this test sent live to a hard-coded Saudi mobile; it now sends the
+      // local part of KWTSMS_TEST_NUMBER with default code 965, the only allowed live target
       const n = requireNumber(t);
       if (!n) return;
       clearConfigCache();

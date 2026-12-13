@@ -1,8 +1,5 @@
 /**
  * FILE:      kit/src/services/otp.ts
- * CREATED:   2026-11-16 02:05 +03
- * TASK:      int-firebase-auth
- * AUTHOR:    M Alhassoun
  * WHAT:      OTP service of the kwtSMS function kit.
  * WHY:       Ported from functions/src/services/otp.ts of the Firebase Extension (Extensions shut down
  *            2027-03-31); behaviour is kept, changes are marked with dated comments.
@@ -27,7 +24,7 @@
  *   - handlers/otp.ts: callable handler for sendOtp/verifyOtp
  */
 
-// 2026-11-16 02:05 +03: firebase-admin 14 dropped the admin.firestore namespace, modular import, int-firebase-auth
+// firebase-admin 14 dropped the admin.firestore namespace, modular import
 import { FieldValue, Timestamp, getFirestore } from 'firebase-admin/firestore';
 import * as crypto from 'crypto';
 import { getCollectionNames } from '../config';
@@ -91,8 +88,8 @@ export async function storeOtp(phone: string, code: string): Promise<void> {
   });
 }
 
-// 2026-12-10 14:57 +03: cooldown check and code write in ONE transaction; of N parallel sendOtp calls
-// only the first gets true, the rest see the fresh createdAt and get false, so one SMS goes out, #2272
+// cooldown check and code write in ONE transaction; of N parallel sendOtp calls
+// only the first gets true, the rest see the fresh createdAt and get false, so one SMS goes out
 /**
  * Atomically reserve an OTP slot: returns false if an OTP was created for this phone within the
  * cooldown window, otherwise stores the hashed code and returns true.
@@ -130,8 +127,8 @@ export async function verifyOtp(phone: string, code: string): Promise<VerifyResu
   const docId = sha256(phone);
   const ref = db.collection(collections.otpCodes).doc(docId);
 
-  // 2026-12-10 14:57 +03: read, attempt check and attempt increment (or delete) run in one transaction,
-  // so parallel guesses are serialised and cannot exceed MAX_ATTEMPTS, #2272
+  // read, attempt check and attempt increment (or delete) run in one transaction,
+  // so parallel guesses are serialised and cannot exceed MAX_ATTEMPTS
   return db.runTransaction(async (tx): Promise<VerifyResult> => {
     const doc = await tx.get(ref);
 

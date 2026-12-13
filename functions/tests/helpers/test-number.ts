@@ -1,8 +1,5 @@
 /**
  * FILE:      functions/tests/helpers/test-number.ts
- * CREATED:   2026-11-05 10:02 +03
- * TASK:      int-testnumber
- * AUTHOR:    M Alhassoun
  * WHAT:      The one shared source of the Kuwait test phone number for every test file.
  *            Reads KWTSMS_TEST_NUMBER (digits only, 965 + 8 digits) and builds the
  *            format variants (+, 00, spaces, dashes, Arabic-Indic, Persian) at runtime.

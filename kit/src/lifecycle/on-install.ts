@@ -1,8 +1,5 @@
 /**
  * FILE:      kit/src/lifecycle/on-install.ts
- * CREATED:   2026-11-16 02:05 +03
- * TASK:      int-firebase-auth
- * AUTHOR:    M Alhassoun
  * WHAT:      2nd gen task function run by the lifecycle hooks of the kwtSMS function kit.
  * WHY:       Ported from functions/src/lifecycle/on-install.ts of the Firebase Extension (Extensions shut down
  *            2027-03-31); behaviour is kept, changes are marked with dated comments.
@@ -27,7 +24,7 @@
  */
 
 import { onTaskDispatched } from 'firebase-functions/tasks';
-// 2026-11-16 02:05 +03: firebase-admin 14 dropped the admin.firestore namespace, modular import, int-firebase-auth
+// firebase-admin 14 dropped the admin.firestore namespace, modular import
 import { FieldValue, getFirestore } from 'firebase-admin/firestore';
 import { DEFAULT_TEMPLATES } from '../templates/defaults';
 import { DEFAULTS, getCollectionNames } from '../config';
@@ -35,10 +32,9 @@ import { runSync } from '../handlers/scheduled';
 import { region, SECRETS } from '../params';
 import { writeLog, info, error as logError } from '../services/logger';
 
-// 2026-11-16 02:05 +03: 2nd gen task queue function, run by afterFirstDeploy and afterRedeploy (index.ts).
+// 2nd gen task queue function, run by afterFirstDeploy and afterRedeploy (index.ts).
 // Idempotent: existing settings and templates are never overwritten and the sync only refreshes
 // cached data, so `firebase functions:lifecycle:run afterFirstDeploy <codebase>` is safe to repeat.
-// int-firebase-auth
 export const onInstallHandler = onTaskDispatched(
   { region, secrets: SECRETS, retryConfig: { maxAttempts: 5, minBackoffSeconds: 60 } },
   async () => {

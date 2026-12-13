@@ -15,7 +15,7 @@
  *   - handlers/otp.ts: callable handler for sendOtp/verifyOtp
  */
 
-// 2026-12-06 10:55 +03: firebase-admin 14 removed the namespaced API; use modular imports, #1663
+// firebase-admin 14 removed the namespaced API; use modular imports
 import { getFirestore, FieldValue, Timestamp } from 'firebase-admin/firestore';
 import * as crypto from 'crypto';
 import { getCollectionNames } from '../config';
@@ -79,9 +79,9 @@ export async function storeOtp(phone: string, code: string): Promise<void> {
   });
 }
 
-// 2026-12-10 15:32 +03: cooldown check and code write in ONE transaction; of N parallel sendOtp calls
+// cooldown check and code write in ONE transaction; of N parallel sendOtp calls
 // only the first gets true, the rest see the fresh createdAt and get false, so one SMS goes out.
-// Ported from the kit, #2272
+// Ported from the kit
 /**
  * Atomically reserve an OTP slot: returns false if an OTP was created for this phone within the
  * cooldown window, otherwise stores the hashed code and returns true.
@@ -119,8 +119,8 @@ export async function verifyOtp(phone: string, code: string): Promise<VerifyResu
   const docId = sha256(phone);
   const ref = db.collection(collections.otpCodes).doc(docId);
 
-  // 2026-12-10 15:32 +03: read, attempt check and attempt increment (or delete) run in one transaction,
-  // so parallel guesses are serialised and cannot exceed MAX_ATTEMPTS. Ported from the kit, #2272
+  // read, attempt check and attempt increment (or delete) run in one transaction,
+  // so parallel guesses are serialised and cannot exceed MAX_ATTEMPTS. Ported from the kit
   return db.runTransaction(async (tx): Promise<VerifyResult> => {
     const doc = await tx.get(ref);
 

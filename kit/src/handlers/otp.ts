@@ -1,8 +1,5 @@
 /**
  * FILE:      kit/src/handlers/otp.ts
- * CREATED:   2026-11-16 02:05 +03
- * TASK:      int-firebase-auth
- * AUTHOR:    M Alhassoun
  * WHAT:      2nd gen callable handleOtp of the kwtSMS function kit.
  * WHY:       Ported from functions/src/handlers/otp.ts of the Firebase Extension (Extensions shut down
  *            2027-03-31); behaviour is kept, changes are marked with dated comments.
@@ -45,8 +42,8 @@ interface OtpRequest {
   code?: string;
 }
 
-// 2026-11-16 02:05 +03: 2nd gen onCall, see sendSms, int-firebase-auth
-// 2026-12-10 14:57 +03: enforceAppCheck from the ENFORCE_APP_CHECK param (default true), #2272
+// 2nd gen onCall, see sendSms
+// enforceAppCheck from the ENFORCE_APP_CHECK param (default true)
 export const handleOtp = onCall({ region, secrets: SECRETS, enforceAppCheck: enforceAppCheckOption }, async (request) => {
   const data = (request.data ?? {}) as OtpRequest;
   const context = { auth: request.auth };
@@ -89,8 +86,8 @@ export const handleOtp = onCall({ region, secrets: SECRETS, enforceAppCheck: enf
   return handleVerifyOtp(phone, data.code, context.auth.uid);
 });
 
-// 2026-12-10 14:57 +03: per-caller OTP quotas (the per-phone cooldown alone lets one account spray
-// unlimited numbers): 5 sends per 10 minutes per uid, 20 per 10 minutes per IP, #2272
+// per-caller OTP quotas (the per-phone cooldown alone lets one account spray
+// unlimited numbers): 5 sends per 10 minutes per uid, 20 per 10 minutes per IP
 export const OTP_UID_LIMIT = 5;
 export const OTP_IP_LIMIT = 20;
 export const OTP_QUOTA_WINDOW_MS = 10 * 60_000;
@@ -113,7 +110,7 @@ async function handleSendOtp(phone: string, callerUid: string, ip?: string) {
     const syncData = await getSyncData();
     const code = generateCode();
 
-    // 2026-12-10 14:57 +03: cooldown check and store are one transaction, #2272
+    // cooldown check and store are one transaction
     const stored = await storeOtpIfCooledDown(phone, code);
     if (!stored) {
       throw new HttpsError('internal', 'Failed to send verification code');

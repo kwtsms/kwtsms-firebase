@@ -328,3 +328,25 @@ code { background: var(--bg); border: 1px solid var(--border); border-radius: 4p
 .login-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 40px; width: 100%; max-width: 400px; box-shadow: var(--shadow-lg); }
 .login-card h2 { font-family: var(--font-heading); font-size: 20px; font-weight: 700; text-align: center; margin-bottom: 24px; color: var(--text); }
 .login-logo { height: 40px; margin: 0 auto 16px; }
+
+/* --- Phone and small tablet: the fixed sidebar becomes a top bar, grids stack --- */
+@media (max-width: 768px) {
+  .sidebar { position: static; width: 100%; height: auto; border-right: none; border-bottom: 1px solid var(--border); }
+  .sidebar-logo { padding: 12px 16px; border-bottom: none; }
+  .sidebar-logo img { height: 26px; }
+  .sidebar-nav { display: flex; flex-wrap: wrap; padding: 0 8px 8px; }
+  .sidebar-section { display: flex; flex-wrap: wrap; margin-bottom: 0; }
+  .sidebar-section-label, .sidebar-footer { display: none; }
+  .nav-item { padding: 8px 10px; white-space: nowrap; }
+  .main { margin-left: 0; }
+  .header { height: auto; min-height: var(--header-h); flex-wrap: wrap; gap: 8px; padding: 10px 16px; }
+  .header-actions { flex-wrap: wrap; gap: 8px; }
+  .content { padding: 16px; }
+  .stats-row { grid-template-columns: repeat(2, 1fr); gap: 12px; }
+  .two-col, .expanded-detail { grid-template-columns: 1fr; }
+  .card { overflow-x: auto; }
+  .setting-row { flex-direction: column; align-items: stretch; gap: 10px; }
+  .setting-control { margin-left: 0; }
+  .setting-control .input { min-width: 0 !important; width: 100%; }
+  code { overflow-wrap: anywhere; }
+}

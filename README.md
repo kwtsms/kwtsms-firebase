@@ -194,7 +194,7 @@ await db.collection('sms_queue').add({
 
 // Send to multiple recipients
 await db.collection('sms_queue').add({
-  to: '965XXXXXXXX, 96612345678',
+  to: '965XXXXXXXX, 966XXXXXXXXX',
   message: 'Flash sale starts now!',
 });
 ```

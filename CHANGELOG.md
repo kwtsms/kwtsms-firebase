@@ -16,6 +16,7 @@
 - `sendSms` takes at most 20 recipients and 1000 characters per call.
 - Runtime is now Node.js 22, with upgraded Firebase libraries.
 - The dashboard follows the OS dark setting.
+- The dashboard works on phones.
 - Balance check is now a warning.
 
 ### Fixed

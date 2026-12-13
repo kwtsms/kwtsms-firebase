@@ -91,8 +91,8 @@ function renderContent(settings: Settings, sync: SyncData | null): string {
         <!-- 965XXXXXXXX placeholder replaces a sample mobile that belonged to a real person -->
         <div class="setting-row">
           <div class="setting-info"><div class="setting-label">Phone Numbers</div>
-            <div class="setting-desc">Comma-separated, include country code (e.g. 965XXXXXXXX, 96612345678)</div></div>
-          <div class="setting-control"><input class="input" type="text" id="test-phone" placeholder="965XXXXXXXX, 96612345678" style="min-width:340px;padding:12px 14px;font-size:15px;" /></div>
+            <div class="setting-desc">Comma-separated, include country code (e.g. 965XXXXXXXX, 966XXXXXXXXX)</div></div>
+          <div class="setting-control"><input class="input" type="text" id="test-phone" placeholder="965XXXXXXXX, 966XXXXXXXXX" style="min-width:340px;padding:12px 14px;font-size:15px;" /></div>
         </div>
         <div class="setting-row">
           <div class="setting-info"><div class="setting-label">Message</div>

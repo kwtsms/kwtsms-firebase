@@ -97,7 +97,7 @@ async function handleSendOtp(phone: string, callerUid: string, ip?: string) {
     if (uidLimited || ipLimited) {
       throw new functions.https.HttpsError(
         'resource-exhausted',
-        'Too many requests. Please wait before trying again.'
+        'Too many requests. Try again later.'
       );
     }
 

@@ -106,7 +106,7 @@ async function handleSendOtp(phone: string, callerUid: string, ip?: string) {
         )
       : false;
     if (uidLimited || ipLimited) {
-      throw new HttpsError('resource-exhausted', 'Too many requests. Please wait before trying again.');
+      throw new HttpsError('resource-exhausted', 'Too many requests. Try again later.');
     }
 
     const settings = await getSettings();

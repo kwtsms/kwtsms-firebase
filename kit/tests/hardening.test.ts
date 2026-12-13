@@ -1,9 +1,9 @@
 /**
  * FILE:      kit/tests/hardening.test.ts
- * WHAT:      Unit tests of the security review fixes: no OTP text in logs, OTP quotas, callable
+ * WHAT:      Unit tests of the abuse guards: no OTP text in logs, OTP quotas, callable
  *            caps and claim gate, transactional OTP cooldown and attempts, masked phones, generic
  *            queue errors, queue double-claim.
- * WHY:       Each finding of the review of commit 40851c4 needs a regression test.
+ * WHY:       Each guard needs a regression test.
  * USAGE:     npm test
  * DEPENDS:   firebase-functions-test, tests/helpers/fake-env.ts (serialised fake transactions)
  */
@@ -53,7 +53,7 @@ const call = (fn: unknown, data: unknown, auth?: { uid: string; token?: Record<s
 const sends = () => fakes.apiCalls.filter((c) => c.path === '/API/send/');
 const phone = (n: number) => `1555555${String(n).padStart(4, '0')}`;
 
-describe('finding 1: no OTP text in any log or doc', () => {
+describe('no OTP text in any log or doc', () => {
   it('handleOtp sendOtp keeps the code out of sms_logs and every Firestore doc except the hash', async () => {
     await call(kit.handleOtp, { action: 'sendOtp', phone: FAKE_MOBILE }, { uid: 'u1' });
     const sent = String(sends()[0].payload.message);
@@ -79,7 +79,7 @@ describe('finding 1: no OTP text in any log or doc', () => {
   });
 });
 
-describe('finding 2: OTP quotas', () => {
+describe('OTP quotas', () => {
   it('limits one uid to 5 OTP sends per window across different phones', async () => {
     for (let i = 1; i <= 5; i++) {
       await call(kit.handleOtp, { action: 'sendOtp', phone: phone(i) }, { uid: 'spray' });
@@ -110,7 +110,7 @@ describe('finding 2: OTP quotas', () => {
   });
 });
 
-describe('finding 3: sendSms caps and claim gate', () => {
+describe('sendSms caps and claim gate', () => {
   it('rejects more than 20 recipients', async () => {
     const to = Array.from({ length: 21 }, (_, i) => phone(i + 1)).join(',');
     await assert.rejects(call(kit.sendSms, { to, message: 'hi' }, { uid: 'u1' }), { code: 'invalid-argument' });
@@ -135,7 +135,7 @@ describe('finding 3: sendSms caps and claim gate', () => {
   });
 });
 
-describe('finding 4: transactional OTP cooldown and attempts', () => {
+describe('transactional OTP cooldown and attempts', () => {
   it('parallel storeOtpIfCooledDown for one phone reserves exactly once', async () => {
     const results = await Promise.all(Array.from({ length: 5 }, () => otpSvc.storeOtpIfCooledDown(FAKE_MOBILE, '123456')));
     assert.strictEqual(results.filter(Boolean).length, 1);
@@ -162,7 +162,7 @@ describe('finding 4: transactional OTP cooldown and attempts', () => {
   });
 });
 
-describe('finding 6: masked phones and uid in sms_logs', () => {
+describe('masked phones and uid in sms_logs', () => {
   it('maskPhone keeps country code and last 3 digits', () => {
     assert.strictEqual(logger.maskPhone('96512345678'), '965*****678');
     assert.strictEqual(logger.maskPhone('96512345678,15555550100'), '965*****678,155*****100');
@@ -178,7 +178,7 @@ describe('finding 6: masked phones and uid in sms_logs', () => {
   });
 });
 
-describe('findings 5 and 7: queue claim and generic error', () => {
+describe('queue claim and generic error', () => {
   const run = (ev: unknown) => (kit.processQueue as unknown as { run: (e: unknown) => Promise<unknown> }).run(ev);
   const event = (data: Record<string, unknown>, getState?: () => Record<string, unknown>) => {
     const updates: Array<Record<string, unknown>> = [];

@@ -1,6 +1,6 @@
 /*
  * FILE:      functions/tests/guards.test.ts
- * WHAT:      Pure unit tests for the security fixes: phone and uid masking, OTP preview masking,
+ * WHAT:      Pure unit tests for the abuse guards: phone and uid masking, OTP preview masking,
  *            queue response sanitizing, send caps, App Check switch.
  * WHY:       These behaviours need no Firestore, so they run without the emulator.
  * USAGE:     npx tsx --test tests/guards.test.ts

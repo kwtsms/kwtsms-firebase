@@ -10,7 +10,7 @@
  *
  * Skips documents with source='callable' to prevent trigger loops.
  * Validates required fields before processing.
- * Idempotency guard: skips documents already in processing/sent state (retry safety).
+ * Idempotency guard: skips documents already in processing/sent/failed state (retry safety).
  *
  * Related files:
  *   - services/sms.ts: buildSendPipeline()
@@ -44,8 +44,9 @@ export const processQueue = functions.firestore
       return;
     }
 
-    // Idempotency guard: skip if already processed (retry safety)
-    if (data.status === 'processing' || data.status === 'sent') {
+    // Idempotency guard: skip if already processed (retry safety); a failed send may have
+    // reached the gateway (timeout), so a second delivery of the event never resends it
+    if (data.status === 'processing' || data.status === 'sent' || data.status === 'failed') {
       await debug('Skipping already processed document', { docId: context.params.docId, status: data.status });
       return;
     }
@@ -74,7 +75,7 @@ export const processQueue = functions.firestore
     const claimed = await getFirestore().runTransaction(async (tx) => {
       const fresh = await tx.get(docRef);
       const status = fresh.data()?.status;
-      if (status === 'processing' || status === 'sent') return false;
+      if (status === 'processing' || status === 'sent' || status === 'failed') return false;
       tx.update(docRef, { status: 'processing', createdAt: FieldValue.serverTimestamp() });
       return true;
     });

@@ -208,6 +208,12 @@ describe('queue claim and generic error', () => {
     assert.strictEqual(updates.length, 0);
     assert.strictEqual(sends().length, 0);
   });
+  it('a second delivery after a failed send does not send again (the outcome may be unknown)', async () => {
+    const { ev, updates } = event({ to: FAKE_MOBILE, message: 'Hello' }, () => ({ status: 'failed' }));
+    await run(ev);
+    assert.strictEqual(updates.length, 0);
+    assert.strictEqual(sends().length, 0);
+  });
   it('two parallel deliveries of one event send exactly one SMS', async () => {
     const shared = event({ to: FAKE_MOBILE, message: 'Hello' });
     await Promise.all([run(shared.ev), run(shared.ev)]);

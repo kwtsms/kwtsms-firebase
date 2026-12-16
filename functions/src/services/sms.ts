@@ -17,14 +17,16 @@
  *   - services/logger.ts: writes logs
  */
 
-import * as admin from 'firebase-admin';
+// firebase-admin 14 removed the namespaced API; use modular imports
+import { getFirestore } from 'firebase-admin/firestore';
 import { normalizePhone, findCountryCode } from 'kwtsms';
 import type { SendResult, BulkSendResult } from 'kwtsms';
 import { createClient } from '../kwtsms-client';
 import { getSettings, getSyncData } from '../config';
 import type { Settings, SyncData } from '../config';
 import { resolveMessage } from './templates';
-import { writeLog, debug, info, error as logError } from './logger';
+// maskPhone for the skipped-numbers debug log
+import { writeLog, debug, info, error as logError, maskPhone } from './logger';
 import type { LogTrigger } from './logger';
 
 export interface SendPipelineInput {
@@ -145,7 +147,8 @@ export async function buildSendPipeline(input: SendPipelineInput): Promise<SendP
   const [validNumbers, skippedNumbers] = filterByCoverage(processedNumbers, coverage);
 
   if (skippedNumbers.length > 0) {
-    await debug('Numbers skipped (no coverage)', { skipped: skippedNumbers });
+    // mask skipped numbers in the debug log
+    await debug('Numbers skipped (no coverage)', { skipped: skippedNumbers.map(maskPhone) });
   }
 
   if (validNumbers.length === 0) {
@@ -181,7 +184,7 @@ export async function buildSendPipeline(input: SendPipelineInput): Promise<SendP
     // Update cached balance from response
     const balanceAfter = (response as SendResult)['balance-after'];
     if (balanceAfter !== undefined && balanceAfter !== null) {
-      const db = admin.firestore();
+      const db = getFirestore();
       await db.doc('sms_config/sync').set(
         { balance: balanceAfter },
         { merge: true }

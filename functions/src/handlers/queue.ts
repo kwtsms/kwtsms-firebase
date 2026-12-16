@@ -10,7 +10,7 @@
  *
  * Skips documents with source='callable' to prevent trigger loops.
  * Validates required fields before processing.
- * Idempotency guard: skips documents already in processing/sent state (retry safety).
+ * Idempotency guard: skips documents already in processing/sent/failed state (retry safety).
  *
  * Related files:
  *   - services/sms.ts: buildSendPipeline()
@@ -18,8 +18,12 @@
  *   - services/logger.ts: debug logging
  */
 
-import * as functions from 'firebase-functions';
-import * as admin from 'firebase-admin';
+// import from firebase-functions/v1 (v6+ default entrypoint is v2; this extension uses v1 triggers)
+import * as functions from 'firebase-functions/v1';
+// firebase-admin 14 removed the namespaced API; use modular imports
+import { FieldValue, getFirestore } from 'firebase-admin/firestore';
+// response sanitizer and generic error text
+import { QUEUE_ERROR_GENERIC, sanitizeQueueResponse } from '../guards';
 import { getSettings, getSyncData } from '../config';
 import { buildSendPipeline } from '../services/sms';
 import { debug, error as logError } from '../services/logger';
@@ -40,8 +44,9 @@ export const processQueue = functions.firestore
       return;
     }
 
-    // Idempotency guard: skip if already processed (retry safety)
-    if (data.status === 'processing' || data.status === 'sent') {
+    // Idempotency guard: skip if already processed (retry safety); a failed send may have
+    // reached the gateway (timeout), so a second delivery of the event never resends it
+    if (data.status === 'processing' || data.status === 'sent' || data.status === 'failed') {
       await debug('Skipping already processed document', { docId: context.params.docId, status: data.status });
       return;
     }
@@ -51,7 +56,7 @@ export const processQueue = functions.firestore
       await docRef.update({
         status: 'failed',
         error: 'Missing or invalid required field: "to"',
-        processedAt: admin.firestore.FieldValue.serverTimestamp(),
+        processedAt: FieldValue.serverTimestamp(),
       });
       return;
     }
@@ -60,16 +65,24 @@ export const processQueue = functions.firestore
       await docRef.update({
         status: 'failed',
         error: 'Either "message" or "template" is required',
-        processedAt: admin.firestore.FieldValue.serverTimestamp(),
+        processedAt: FieldValue.serverTimestamp(),
       });
       return;
     }
 
-    // Mark as processing
-    await docRef.update({
-      status: 'processing',
-      createdAt: admin.firestore.FieldValue.serverTimestamp(),
+    // claim the document in a transaction (read status, set 'processing', skip if
+    // another delivery of the same event already claimed it); the plain check above races
+    const claimed = await getFirestore().runTransaction(async (tx) => {
+      const fresh = await tx.get(docRef);
+      const status = fresh.data()?.status;
+      if (status === 'processing' || status === 'sent' || status === 'failed') return false;
+      tx.update(docRef, { status: 'processing', createdAt: FieldValue.serverTimestamp() });
+      return true;
     });
+    if (!claimed) {
+      await debug('Skipping already claimed document', { docId: context.params.docId });
+      return;
+    }
 
     try {
       const settings = await getSettings();
@@ -87,19 +100,24 @@ export const processQueue = functions.firestore
         trigger: 'queue',
       });
 
+      // the doc is client-readable: gateway error CODE only, no description, action
+      // or balance-after; full text stays in the server log.
+      const outcome = sanitizeQueueResponse(result.response, result.error);
+      if (result.error) logError('processQueue send failed', { code: outcome.code, error: result.error });
       await docRef.update({
         status: result.status,
-        response: result.response || null,
-        error: result.error || null,
+        response: outcome.response,
+        error: outcome.error,
         test: settings.test_mode,
-        processedAt: admin.firestore.FieldValue.serverTimestamp(),
+        processedAt: FieldValue.serverTimestamp(),
       });
     } catch (err) {
       logError('processQueue error', { error: (err as Error).message });
       await docRef.update({
         status: 'failed',
-        error: (err as Error).message,
-        processedAt: admin.firestore.FieldValue.serverTimestamp(),
+        // generic text in the client-readable doc; detail stays in the server log above
+        error: QUEUE_ERROR_GENERIC,
+        processedAt: FieldValue.serverTimestamp(),
       });
     }
   });

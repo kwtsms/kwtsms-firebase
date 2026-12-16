@@ -1,22 +1,26 @@
 # Changelog
 
-## [Unreleased]
-
-### Added
-- Integration name and version sent with requests.
-
-## [1.0.0] - 2026-04-09
+## [1.0.0] - unreleased
 
 ### Added
 - Admin dashboard: stats, settings, templates, SMS logs and help.
 - Send test SMS form.
-- Firebase Auth login for dashboard access.
+- Dashboard login with Firebase Auth.
 - Emulator support for local development.
+- Integration name and version sent with requests.
+- Configurable app name.
+- New install setting "Enforce App Check on callables" (on by default). Set up App Check in your app before updating, or turn the setting off.
 
 ### Changed
-- Bug fixes.
-- Configurable app name.
+- The bundled Firestore rules no longer let app users create `sms_queue` documents. Write to the queue from your server with the Admin SDK, or call `sendSms`.
+- `sendSms` takes at most 20 recipients and 1000 characters per call.
+- Runtime is now Node.js 22, with upgraded Firebase libraries.
+- The dashboard follows the OS dark setting.
+- The dashboard works on phones.
 - Balance check is now a warning.
+
+### Fixed
+- Bug fixes.
 
 ## [0.1.0] - 2026-03-27
 

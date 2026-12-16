@@ -13,8 +13,10 @@
  *   - handlers/*: log trigger-level events
  */
 
-import * as admin from 'firebase-admin';
-import * as functions from 'firebase-functions';
+// firebase-admin 14 removed the namespaced API; use modular imports
+import { getFirestore, FieldValue } from 'firebase-admin/firestore';
+// import from firebase-functions/v1 (v6+ default entrypoint is v2; this extension uses v1 triggers)
+import * as functions from 'firebase-functions/v1';
 import { getCollectionNames, getSettings } from '../config';
 
 export type LogType = 'send' | 'otp' | 'welcome' | 'sync' | 'install' | 'error';
@@ -35,14 +37,57 @@ export interface LogEntry {
   metadata?: Record<string, unknown>;
 }
 
+// mask a phone for logs, keep the first 3 digits (country code) and the last 3,
+// e.g. 965*****123; short values are fully masked. Accepts a comma separated list. Ported from the kit
+export function maskPhone(value: string): string {
+  return value
+    .split(',')
+    .map((raw) => {
+      const n = raw.trim();
+      if (n.length <= 6) return '*'.repeat(n.length);
+      return n.slice(0, 3) + '*'.repeat(n.length - 6) + n.slice(-3);
+    })
+    .join(',');
+}
+
+// the caller uid is kept only as a short prefix in sms_logs
+export function maskUid(uid: unknown): string {
+  const s = String(uid);
+  return s.slice(0, 6) + '***';
+}
+
+export const OTP_PREVIEW = '[otp]';
+
+// pure shaping of a log entry before it reaches Firestore (testable without the
+// emulator): OTP entries never keep any message text (it carries the code), phones are masked and callerUid
+// is shortened
+export function sanitizeLogEntry(entry: LogEntry): LogEntry {
+  const isOtp = entry.type === 'otp' || entry.trigger === 'otp' || entry.template === 'otp';
+  const metadata =
+    entry.metadata && 'callerUid' in entry.metadata
+      ? { ...entry.metadata, callerUid: maskUid(entry.metadata.callerUid) }
+      : entry.metadata;
+  return {
+    ...entry,
+    to: entry.to ? maskPhone(entry.to) : entry.to,
+    metadata,
+    message_preview: isOtp
+      ? entry.message_preview
+        ? OTP_PREVIEW
+        : undefined
+      : entry.message_preview
+        ? entry.message_preview.substring(0, 50)
+        : undefined,
+  };
+}
+
 export async function writeLog(entry: LogEntry): Promise<void> {
   const collections = getCollectionNames();
-  const db = admin.firestore();
+  const db = getFirestore();
 
   const logEntry = {
-    ...entry,
-    message_preview: entry.message_preview ? entry.message_preview.substring(0, 50) : undefined,
-    createdAt: admin.firestore.FieldValue.serverTimestamp(),
+    ...sanitizeLogEntry(entry),
+    createdAt: FieldValue.serverTimestamp(),
   };
 
   // Strip undefined fields

@@ -13,7 +13,8 @@
  *   - services/logger.ts: logging
  */
 
-import * as functions from 'firebase-functions';
+// import from firebase-functions/v1 (v6+ default entrypoint is v2; this extension uses v1 triggers)
+import * as functions from 'firebase-functions/v1';
 import { getSettings, getSyncData } from '../config';
 import { buildSendPipeline } from '../services/sms';
 import { debug, info, error as logError } from '../services/logger';

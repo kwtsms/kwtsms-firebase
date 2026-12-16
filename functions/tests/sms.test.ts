@@ -1,14 +1,14 @@
 import { describe, it } from 'node:test';
 import * as assert from 'node:assert';
 import { prependCountryCode } from '../src/services/sms';
-// 2026-11-05 10:02 +03: placeholders replace a real-looking sample mobile, int-testnumber.
+// placeholders replace a real-looking sample mobile
 // prependCountryCode works on string prefixes only, so X placeholders keep every case running.
 import { PLACEHOLDER, PLACEHOLDER_LOCAL } from './helpers/test-number';
 
 describe('SMS Service', () => {
   describe('prependCountryCode', () => {
     it('prepends default country code to short number', () => {
-      // 2026-11-05 10:02 +03: local part starts with 98 (Iran code) to keep the false-match regression, int-testnumber
+      // local part starts with 98 (Iran code) to keep the false-match regression
       const result = prependCountryCode('98XXXXXX', '965', []);
       assert.strictEqual(result, '96598XXXXXX');
     });

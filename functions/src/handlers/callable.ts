@@ -14,11 +14,14 @@
  *   - services/logger.ts: logging
  */
 
-import * as functions from 'firebase-functions';
+// import from firebase-functions/v1 (v6+ default entrypoint is v2; this extension uses v1 triggers)
+import * as functions from 'firebase-functions/v1';
 import { getSettings, getSyncData } from '../config';
 import { buildSendPipeline } from '../services/sms';
 import { checkSendRateLimit } from '../services/rate-limit';
 import { info, error as logError } from '../services/logger';
+// App Check switch and caps
+import { checkSendCaps, resolveEnforceAppCheck } from '../guards';
 
 interface SendSmsRequest {
   action: 'send';
@@ -30,14 +33,23 @@ interface SendSmsRequest {
   sender?: string;
 }
 
-export const sendSms = functions.https.onCall(async (data: SendSmsRequest, context) => {
+// App Check enforced (1st gen runWith, ENFORCE_APP_CHECK param, default true)
+export const sendSms = functions
+  .runWith({ enforceAppCheck: resolveEnforceAppCheck() })
+  .https.onCall(async (data: SendSmsRequest, context) => {
   // Require authentication
   if (!context.auth) {
     throw new functions.https.HttpsError('unauthenticated', 'Authentication required.');
   }
 
-  if (!data.to) {
+  if (!data.to || typeof data.to !== 'string') {
     throw new functions.https.HttpsError('invalid-argument', 'Field "to" is required.');
+  }
+
+  // cap recipients (20) and message length (1000) per call
+  const capError = checkSendCaps(data);
+  if (capError) {
+    throw new functions.https.HttpsError('invalid-argument', capError);
   }
 
   if (!data.message && !data.template) {

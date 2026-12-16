@@ -16,7 +16,7 @@
   <a href="https://github.com/kwtsms/kwtsms-firebase/blob/main/LICENSE"><img src="https://img.shields.io/badge/license-Apache--2.0-blue" alt="License"></a>
   <a href="https://www.typescriptlang.org/"><img src="https://img.shields.io/badge/TypeScript-5.4-3178C6?logo=typescript&logoColor=white" alt="TypeScript"></a>
   <a href="https://firebase.google.com/docs/extensions"><img src="https://img.shields.io/badge/Firebase-Extension-FFCA28?logo=firebase&logoColor=black" alt="Firebase Extension"></a>
-  <a href="https://nodejs.org/"><img src="https://img.shields.io/badge/node-%3E%3D20-339933?logo=node.js&logoColor=white" alt="Node.js"></a>
+  <a href="https://nodejs.org/"><img src="https://img.shields.io/badge/node-%3E%3D22-339933?logo=node.js&logoColor=white" alt="Node.js"></a>
   <a href="https://www.kwtsms.com"><img src="https://img.shields.io/badge/SMS-kwtSMS-FFA200" alt="kwtSMS"></a>
 </p>
 
@@ -29,6 +29,17 @@
 - API documentation: [kwtsms.com/integrations.html](https://www.kwtsms.com/integrations.html)
 - Client libraries: PHP, Python, JavaScript, Ruby, Go, Java, C#, Swift, Kotlin, Rust, Dart, Zig
 - Sender ID registration, transactional and promotional routing, real-time balance and coverage APIs
+
+<!-- Prepared, not active. To activate: replace this whole comment with the marker comment and the warning block below (Google's step 13 format).
+PREPARED, NOT ACTIVE: wrap the next line in an HTML comment opener and closer when activating:
+FIREBASE_EXTENSION_REPLACEMENT: extension="kwtsms-firebase" package="kwtsms-firebase-kit"
+> [!WARNING]
+> **Deprecation Notice:** The Firebase Extension `kwtsms-firebase` is deprecated. Migrate to the [kwtsms-firebase-kit](https://www.npmjs.com/package/kwtsms-firebase-kit) package.
+-->
+
+## Function kit (replaces the extension)
+
+Firebase Extensions shut down on 2027-03-31. The same functions are available as an npm function kit, [`kwtsms-firebase-kit`](kit/README.md) (in the `kit/` folder). The extension in this repo keeps working until the shutdown. Migrate with `firebase ext:migrate --package kwtsms-firebase-kit`; see [kit/README.md](kit/README.md).
 
 ## What this extension does
 
@@ -59,6 +70,8 @@ Install this extension in your Firebase project to send SMS through kwtSMS. Writ
 
 - OTP codes hashed (SHA-256) with timing-safe comparison
 - Rate limiting: 10 sends/min per user (callable), 60s OTP cooldown
+- App Check enforced on `sendSms` and `handleOtp` (install param `ENFORCE_APP_CHECK`, default on; set up [App Check](https://firebase.google.com/docs/app-check) in your client first); `sendSms` capped at 20 recipients and 1000 characters per call; OTP sends capped at 5 per 10 minutes per user and 20 per 10 minutes per IP
+- Logs hold masked phone numbers (`965*****123`) and a short caller id; OTP messages are logged without their text; the queue document gets only the gateway error code
 - Generic error messages to prevent phone enumeration
 - Firestore rules with admin custom claim for dashboard access
 - Input validation and idempotency guards on all handlers
@@ -160,21 +173,22 @@ Test mode is on by default. Change settings via the dashboard or edit the Firest
 
 ### Send SMS with Firestore queue
 
-Write a document to the `sms_queue` collection:
+Write a document to the `sms_queue` collection from your server (Admin SDK) or as an admin. The bundled Firestore rules do not let app users create queue documents; from a browser or mobile app, use the `sendSms` callable below, which checks App Check, limits and caps.
 
 ```javascript
-import { getFirestore, addDoc, collection } from 'firebase/firestore';
+// Server side (Firebase Admin SDK)
+import { getFirestore } from 'firebase-admin/firestore';
 
 const db = getFirestore();
 
 // Send with inline message
-await addDoc(collection(db, 'sms_queue'), {
+await db.collection('sms_queue').add({
   to: '965XXXXXXXX',
   message: 'Your order has been confirmed.',
 });
 
 // Send with template (Arabic)
-await addDoc(collection(db, 'sms_queue'), {
+await db.collection('sms_queue').add({
   to: '965XXXXXXXX',
   template: 'order_confirmed',
   templateData: { customer_name: 'Ahmad', order_id: 'ORD-123' },
@@ -182,8 +196,8 @@ await addDoc(collection(db, 'sms_queue'), {
 });
 
 // Send to multiple recipients
-await addDoc(collection(db, 'sms_queue'), {
-  to: '965XXXXXXXX, 96612345678',
+await db.collection('sms_queue').add({
+  to: '965XXXXXXXX, 966XXXXXXXXX',
   message: 'Flash sale starts now!',
 });
 ```

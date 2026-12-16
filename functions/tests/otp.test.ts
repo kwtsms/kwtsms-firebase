@@ -1,19 +1,21 @@
 import { describe, it, before } from 'node:test';
 import * as assert from 'node:assert';
-import * as admin from 'firebase-admin';
+// firebase-admin 14 removed the namespaced API; use modular imports
+import { getApps, initializeApp } from 'firebase-admin/app';
+import { getFirestore } from 'firebase-admin/firestore';
 import * as crypto from 'crypto';
 
 process.env.FIRESTORE_EMULATOR_HOST = 'localhost:8181';
-if (!admin.apps.length) {
-  admin.initializeApp({ projectId: 'test-project' });
+if (!getApps().length) {
+  initializeApp({ projectId: 'test-project' });
 }
 
 import { generateCode, storeOtp, verifyOtp, checkCooldown } from '../src/services/otp';
-// 2026-11-05 10:02 +03: OTP phones are only hashed and stored, so placeholders replace
-// real-looking sample mobiles; UNASSIGNED_CC is a never-stored phone (999 is unassigned), int-testnumber
+// OTP phones are only hashed and stored, so placeholders replace
+// real-looking sample mobiles; UNASSIGNED_CC is a never-stored phone (999 is unassigned)
 import { PLACEHOLDER, UNASSIGNED_CC } from './helpers/test-number';
 
-const db = admin.firestore();
+const db = getFirestore();
 
 function sha256(value: string): string {
   return crypto.createHash('sha256').update(value).digest('hex');

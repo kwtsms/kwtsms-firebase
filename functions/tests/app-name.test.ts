@@ -1,8 +1,5 @@
 /**
  * FILE:      functions/tests/app-name.test.ts
- * CREATED:   2026-11-05 15:08 +03
- * TASK:      #939
- * AUTHOR:    M Alhassoun
  * WHAT:      Offline test: the kwtsms client is built with appName kwtsms-firebase/<package.json version>.
  * WHY:       kwtSMS counts accounts per integration from the User-Agent this token goes into.
  * USAGE:     npx tsx --test tests/app-name.test.ts (no emulator needed; also runs in npm test)

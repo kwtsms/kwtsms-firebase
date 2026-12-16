@@ -15,7 +15,8 @@
  *   - handlers/otp.ts: callable handler for sendOtp/verifyOtp
  */
 
-import * as admin from 'firebase-admin';
+// firebase-admin 14 removed the namespaced API; use modular imports
+import { getFirestore, FieldValue, Timestamp } from 'firebase-admin/firestore';
 import * as crypto from 'crypto';
 import { getCollectionNames } from '../config';
 
@@ -45,7 +46,7 @@ export function generateCode(): string {
  */
 export async function checkCooldown(phone: string): Promise<boolean> {
   const collections = getCollectionNames();
-  const db = admin.firestore();
+  const db = getFirestore();
   const docId = sha256(phone);
   const ref = db.collection(collections.otpCodes).doc(docId);
   const doc = await ref.get();
@@ -55,7 +56,7 @@ export async function checkCooldown(phone: string): Promise<boolean> {
   const data = doc.data()!;
   if (!data.createdAt) return false;
 
-  const now = admin.firestore.Timestamp.now();
+  const now = Timestamp.now();
   const elapsed = (now.toMillis() - data.createdAt.toMillis()) / 1000;
   return elapsed < OTP_COOLDOWN_SECONDS;
 }
@@ -63,10 +64,10 @@ export async function checkCooldown(phone: string): Promise<boolean> {
 /** Store OTP in Firestore (hashed). Overwrites any existing code for this phone. */
 export async function storeOtp(phone: string, code: string): Promise<void> {
   const collections = getCollectionNames();
-  const db = admin.firestore();
+  const db = getFirestore();
   const docId = sha256(phone);
-  const now = admin.firestore.Timestamp.now();
-  const expiresAt = admin.firestore.Timestamp.fromMillis(
+  const now = Timestamp.now();
+  const expiresAt = Timestamp.fromMillis(
     now.toMillis() + OTP_EXPIRY_MINUTES * 60 * 1000
   );
 
@@ -78,44 +79,82 @@ export async function storeOtp(phone: string, code: string): Promise<void> {
   });
 }
 
+// cooldown check and code write in ONE transaction; of N parallel sendOtp calls
+// only the first gets true, the rest see the fresh createdAt and get false, so one SMS goes out.
+// Ported from the kit
+/**
+ * Atomically reserve an OTP slot: returns false if an OTP was created for this phone within the
+ * cooldown window, otherwise stores the hashed code and returns true.
+ */
+export async function storeOtpIfCooledDown(phone: string, code: string): Promise<boolean> {
+  const collections = getCollectionNames();
+  const db = getFirestore();
+  const ref = db.collection(collections.otpCodes).doc(sha256(phone));
+
+  return db.runTransaction(async (tx) => {
+    const doc = await tx.get(ref);
+    const now = Timestamp.now();
+
+    if (doc.exists) {
+      const created = doc.data()!.createdAt;
+      if (created && (now.toMillis() - created.toMillis()) / 1000 < OTP_COOLDOWN_SECONDS) {
+        return false;
+      }
+    }
+
+    tx.set(ref, {
+      code: sha256(code),
+      attempts: 0,
+      createdAt: now,
+      expiresAt: Timestamp.fromMillis(now.toMillis() + OTP_EXPIRY_MINUTES * 60 * 1000),
+    });
+    return true;
+  });
+}
+
 /** Verify OTP code using timing-safe comparison. Returns generic errors to prevent enumeration. */
 export async function verifyOtp(phone: string, code: string): Promise<VerifyResult> {
   const collections = getCollectionNames();
-  const db = admin.firestore();
+  const db = getFirestore();
   const docId = sha256(phone);
   const ref = db.collection(collections.otpCodes).doc(docId);
-  const doc = await ref.get();
 
-  if (!doc.exists) {
-    return { success: false, error: 'Code expired or not found' };
-  }
+  // read, attempt check and attempt increment (or delete) run in one transaction,
+  // so parallel guesses are serialised and cannot exceed MAX_ATTEMPTS. Ported from the kit
+  return db.runTransaction(async (tx): Promise<VerifyResult> => {
+    const doc = await tx.get(ref);
 
-  const data = doc.data()!;
+    if (!doc.exists) {
+      return { success: false, error: 'Code expired or not found' };
+    }
 
-  // Check expiry
-  const now = admin.firestore.Timestamp.now();
-  if (data.expiresAt.toMillis() < now.toMillis()) {
-    await ref.delete();
-    return { success: false, error: 'Code expired or not found' };
-  }
+    const data = doc.data()!;
 
-  // Check attempts
-  if (data.attempts >= MAX_ATTEMPTS) {
-    return { success: false, error: 'Too many attempts' };
-  }
+    // Check expiry
+    const now = Timestamp.now();
+    if (data.expiresAt.toMillis() < now.toMillis()) {
+      tx.delete(ref);
+      return { success: false, error: 'Code expired or not found' };
+    }
 
-  // Timing-safe comparison of hashed codes
-  const inputHash = sha256(code);
-  const storedHash = data.code as string;
-  const inputBuf = Buffer.from(inputHash, 'utf8');
-  const storedBuf = Buffer.from(storedHash, 'utf8');
+    // Check attempts
+    if (data.attempts >= MAX_ATTEMPTS) {
+      return { success: false, error: 'Too many attempts' };
+    }
 
-  if (inputBuf.length !== storedBuf.length || !crypto.timingSafeEqual(inputBuf, storedBuf)) {
-    await ref.update({ attempts: admin.firestore.FieldValue.increment(1) });
-    return { success: false, error: 'Invalid code' };
-  }
+    // Timing-safe comparison of hashed codes
+    const inputHash = sha256(code);
+    const storedHash = data.code as string;
+    const inputBuf = Buffer.from(inputHash, 'utf8');
+    const storedBuf = Buffer.from(storedHash, 'utf8');
 
-  // Success: delete the OTP document
-  await ref.delete();
-  return { success: true };
+    if (inputBuf.length !== storedBuf.length || !crypto.timingSafeEqual(inputBuf, storedBuf)) {
+      tx.update(ref, { attempts: FieldValue.increment(1) });
+      return { success: false, error: 'Invalid code' };
+    }
+
+    // Success: delete the OTP document
+    tx.delete(ref);
+    return { success: true };
+  });
 }

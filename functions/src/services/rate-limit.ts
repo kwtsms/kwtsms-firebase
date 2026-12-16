@@ -10,7 +10,8 @@
  *   - services/otp.ts: OTP cooldown (handled separately via OTP doc)
  */
 
-import * as admin from 'firebase-admin';
+// firebase-admin 14 removed the namespaced API; use modular imports
+import { getFirestore, FieldValue } from 'firebase-admin/firestore';
 
 const RATE_LIMIT_COLLECTION = 'sms_rate_limits';
 const WINDOW_MS = 60_000; // 1 minute
@@ -20,8 +21,14 @@ const MAX_SENDS_PER_WINDOW = 10;
  * Check and increment the rate limit counter for a key.
  * Returns true if the request should be rejected (rate limited).
  */
-export async function checkSendRateLimit(key: string): Promise<boolean> {
-  const db = admin.firestore();
+// optional per-call limit and window so the OTP handler can use longer windows
+// per uid and per IP with the same transactional counter; defaults keep the old 10 per minute
+export async function checkSendRateLimit(
+  key: string,
+  maxPerWindow: number = MAX_SENDS_PER_WINDOW,
+  windowMs: number = WINDOW_MS
+): Promise<boolean> {
+  const db = getFirestore();
   const ref = db.collection(RATE_LIMIT_COLLECTION).doc(key);
 
   return db.runTransaction(async (tx) => {
@@ -36,16 +43,16 @@ export async function checkSendRateLimit(key: string): Promise<boolean> {
     const data = doc.data()!;
 
     // Start a new window if the old one expired
-    if (now - data.window_start > WINDOW_MS) {
+    if (now - data.window_start > windowMs) {
       tx.set(ref, { count: 1, window_start: now });
       return false;
     }
 
-    if (data.count >= MAX_SENDS_PER_WINDOW) {
+    if (data.count >= maxPerWindow) {
       return true; // rate limited
     }
 
-    tx.update(ref, { count: admin.firestore.FieldValue.increment(1) });
+    tx.update(ref, { count: FieldValue.increment(1) });
     return false;
   });
 }

@@ -17,10 +17,15 @@
  *   - services/logger.ts: logging
  */
 
-import * as functions from 'firebase-functions';
+// import from firebase-functions/v1 (v6+ default entrypoint is v2; this extension uses v1 triggers)
+import * as functions from 'firebase-functions/v1';
 import { normalizePhone } from 'kwtsms';
 import { getSettings, getSyncData } from '../config';
-import { generateCode, storeOtp, verifyOtp as verifyOtpCode, checkCooldown } from '../services/otp';
+// transactional store, quotas, App Check switch
+import * as crypto from 'crypto';
+import { generateCode, storeOtpIfCooledDown, verifyOtp as verifyOtpCode } from '../services/otp';
+import { checkSendRateLimit } from '../services/rate-limit';
+import { resolveEnforceAppCheck } from '../guards';
 import { buildSendPipeline } from '../services/sms';
 import { writeLog, info, error as logError } from '../services/logger';
 
@@ -30,7 +35,10 @@ interface OtpRequest {
   code?: string;
 }
 
-export const handleOtp = functions.https.onCall(async (data: OtpRequest, context) => {
+// App Check enforced (1st gen runWith, ENFORCE_APP_CHECK param, default true)
+export const handleOtp = functions
+  .runWith({ enforceAppCheck: resolveEnforceAppCheck() })
+  .https.onCall(async (data: OtpRequest, context) => {
   // Require authentication
   if (!context.auth) {
     throw new functions.https.HttpsError('unauthenticated', 'Authentication required.');
@@ -60,7 +68,7 @@ export const handleOtp = functions.https.onCall(async (data: OtpRequest, context
   }
 
   if (data.action === 'sendOtp') {
-    return handleSendOtp(phone, context.auth.uid);
+    return handleSendOtp(phone, context.auth.uid, context.rawRequest?.ip);
   }
 
   // data.action === 'verifyOtp' (guaranteed by validation above)
@@ -70,19 +78,38 @@ export const handleOtp = functions.https.onCall(async (data: OtpRequest, context
   return handleVerifyOtp(phone, data.code, context.auth.uid);
 });
 
-async function handleSendOtp(phone: string, callerUid: string) {
+// per-caller OTP quotas (the per-phone cooldown alone lets one account spray
+// unlimited numbers): 5 sends per 10 minutes per uid, 20 per 10 minutes per IP. Ported from the kit
+export const OTP_UID_LIMIT = 5;
+export const OTP_IP_LIMIT = 20;
+export const OTP_QUOTA_WINDOW_MS = 10 * 60_000;
+
+async function handleSendOtp(phone: string, callerUid: string, ip?: string) {
   try {
-    // Enforce cooldown: 60 seconds between OTP sends to the same phone
-    const onCooldown = await checkCooldown(phone);
-    if (onCooldown) {
-      throw new functions.https.HttpsError('internal', 'Failed to send verification code');
+    const uidLimited = await checkSendRateLimit(`otp_uid_${callerUid}`, OTP_UID_LIMIT, OTP_QUOTA_WINDOW_MS);
+    const ipLimited = ip
+      ? await checkSendRateLimit(
+          `otp_ip_${crypto.createHash('sha256').update(ip).digest('hex')}`,
+          OTP_IP_LIMIT,
+          OTP_QUOTA_WINDOW_MS
+        )
+      : false;
+    if (uidLimited || ipLimited) {
+      throw new functions.https.HttpsError(
+        'resource-exhausted',
+        'Too many requests. Try again later.'
+      );
     }
 
     const settings = await getSettings();
     const syncData = await getSyncData();
     const code = generateCode();
 
-    await storeOtp(phone, code);
+    // cooldown check and store are one transaction
+    const stored = await storeOtpIfCooledDown(phone, code);
+    if (!stored) {
+      throw new functions.https.HttpsError('internal', 'Failed to send verification code');
+    }
 
     const result = await buildSendPipeline({
       to: phone,

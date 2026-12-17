@@ -89,32 +89,30 @@ Install this extension in your Firebase project to send SMS through kwtSMS. Writ
 ## Prerequisites
 
 - [Firebase CLI](https://firebase.google.com/docs/cli) installed (`npm install -g firebase-tools`)
-- A Firebase project with **Firestore** and **Authentication** (email/password) enabled
+- A Firebase project on the **Blaze** (pay-as-you-go) plan, which Firebase Extensions require, with **Firestore** and **Authentication** (email/password) enabled
 - A [kwtSMS account](https://www.kwtsms.com) with API access enabled
-- Node.js >= 20
+- Node.js 22
 
 ## Installation
 
 ### Step 1: Install the extension
 
-**From GitHub (recommended):**
+The Firebase CLI installs an extension from a local folder or from Extensions Hub. `firebase ext:install` saves the extension and its settings in your project's `firebase.json` and `extensions/` folder; `firebase deploy --only extensions` then installs it in your Firebase project.
+
+**From source (GitHub):**
 
 ```bash
-firebase ext:install https://github.com/kwtsms/kwtsms-firebase --project=YOUR_PROJECT
+git clone https://github.com/kwtsms/kwtsms-firebase.git
+cd kwtsms-firebase/functions && npm install && npx tsc && cd ..
+firebase ext:install . --project=YOUR_PROJECT
+firebase deploy --only extensions --project=YOUR_PROJECT
 ```
 
 **From Firebase Extensions Hub** (when available):
 
 ```bash
 firebase ext:install kwtsms/kwtsms-firebase --project=YOUR_PROJECT
-```
-
-**From local source:**
-
-```bash
-git clone https://github.com/kwtsms/kwtsms-firebase.git
-cd kwtsms-firebase/functions && npm install && npx tsc && cd ..
-firebase ext:install . --project=YOUR_PROJECT
+firebase deploy --only extensions --project=YOUR_PROJECT
 ```
 
 During installation, you will be prompted for:

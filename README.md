@@ -102,8 +102,8 @@ The Firebase CLI installs an extension from a local folder or from Extensions Hu
 **From source (GitHub):**
 
 ```bash
-git clone https://github.com/kwtsms/kwtsms-firebase.git
-cd kwtsms-firebase/functions && npm install && npx tsc && cd ..
+git clone --branch v1.0.0 https://github.com/kwtsms/kwtsms-firebase.git
+cd kwtsms-firebase/functions && npm ci && npx tsc && cd ..
 firebase ext:install . --project=YOUR_PROJECT
 firebase deploy --only extensions --project=YOUR_PROJECT
 ```

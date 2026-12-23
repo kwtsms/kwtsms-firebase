@@ -50,14 +50,24 @@ export interface SendPipelineResult {
 }
 
 /**
- * Prepend the default country code (965 when unset) to a local number.
+ * Prepend the default country code (965 when unset) to a local number, and to a
+ * longer number that starts with no covered prefix.
  */
-export function prependCountryCode(normalized: string, defaultCode: string): string {
+export function prependCountryCode(
+  normalized: string,
+  defaultCode: string,
+  coverage: Array<{ prefix: string; [key: string]: unknown }>
+): string {
+  const code = defaultCode || '965';
   // A local number can start like a country code, so decide by length.
-  if (!normalized || normalized.length > 9) {
+  if (normalized && normalized.length <= 9) {
+    return code + normalized;
+  }
+  // Some countries have local numbers of 10 digits or more.
+  if (!normalized || normalized.startsWith(code) || coverage.some((c) => normalized.startsWith(c.prefix))) {
     return normalized;
   }
-  return (defaultCode || '965') + normalized;
+  return code + normalized;
 }
 
 /**
@@ -121,7 +131,7 @@ export async function buildSendPipeline(input: SendPipelineInput): Promise<SendP
 
   const processedNumbers = rawNumbers.map((raw) => {
     const normalized = normalizePhone(raw);
-    return prependCountryCode(normalized, defaultCode);
+    return prependCountryCode(normalized, defaultCode, coverage);
   });
 
   // 4. Filter by coverage

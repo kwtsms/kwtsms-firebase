@@ -56,11 +56,12 @@ export const handleOtp = functions
   }
 
   const { default_country_code: defaultCode } = await getSettings();
+  const coverage = (await getSyncData())?.coverage || [];
 
   // Normalize phone with error handling for malformed input
   let phone: string;
   try {
-    phone = prependCountryCode(normalizePhone(data.phone), defaultCode);
+    phone = prependCountryCode(normalizePhone(data.phone), defaultCode, coverage);
   } catch {
     throw new functions.https.HttpsError('invalid-argument', 'Invalid phone number format.');
   }

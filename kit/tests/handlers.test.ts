@@ -8,6 +8,7 @@
  */
 
 import assert from 'node:assert';
+import { createHash } from 'node:crypto';
 import { after, afterEach, before, beforeEach, describe, it } from 'node:test';
 import { FAKE_MOBILE, installFakes, type Fakes } from './helpers/fake-env';
 import firebaseFunctionsTest from 'firebase-functions-test';
@@ -70,6 +71,14 @@ describe('callable handleOtp', () => {
   });
   it('requires an action', async () => {
     await assert.rejects(call(kit.handleOtp, { phone: FAKE_MOBILE }, { uid: 'u1' }), { code: 'invalid-argument' });
+  });
+  it('uses the number with the country code for the OTP key and the send', async () => {
+    fakes.docs.delete('sms_config/sync');
+    fakes.docs.set('sms_templates/otp', { name: 'otp', body_en: 'Code {{code}}', body_ar: 'Code {{code}}' });
+    await call(kit.handleOtp, { action: 'sendOtp', phone: '98000000' }, { uid: 'local1' });
+    const key = createHash('sha256').update('96598000000').digest('hex');
+    assert.ok([...fakes.docs.keys()].some((path) => path.endsWith(key)));
+    assert.strictEqual(fakes.apiCalls.filter((c) => c.path.includes('send')).pop()?.payload.mobile, '96598000000');
   });
 });
 

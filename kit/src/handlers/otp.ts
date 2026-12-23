@@ -33,7 +33,7 @@ import * as crypto from 'crypto';
 import { enforceAppCheckOption, region, SECRETS } from '../params';
 import { generateCode, storeOtpIfCooledDown, verifyOtp as verifyOtpCode } from '../services/otp';
 import { checkSendRateLimit } from '../services/rate-limit';
-import { buildSendPipeline } from '../services/sms';
+import { buildSendPipeline, prependCountryCode } from '../services/sms';
 import { writeLog, info, error as logError } from '../services/logger';
 
 interface OtpRequest {
@@ -63,10 +63,12 @@ export const handleOtp = onCall({ region, secrets: SECRETS, enforceAppCheck: enf
     );
   }
 
+  const { default_country_code: defaultCode } = await getSettings();
+
   // Normalize phone with error handling for malformed input
   let phone: string;
   try {
-    phone = normalizePhone(data.phone);
+    phone = prependCountryCode(normalizePhone(data.phone), defaultCode);
   } catch {
     throw new HttpsError('invalid-argument', 'Invalid phone number format.');
   }

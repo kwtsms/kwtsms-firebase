@@ -1,5 +1,6 @@
 import { describe, it } from 'node:test';
 import * as assert from 'node:assert';
+import { normalizePhone } from 'kwtsms';
 import { prependCountryCode } from '../src/services/sms';
 // placeholders replace a real-looking sample mobile
 // prependCountryCode works on string prefixes only, so X placeholders keep every case running.
@@ -9,35 +10,47 @@ describe('SMS Service', () => {
   describe('prependCountryCode', () => {
     it('prepends default country code to short number', () => {
       // local part starts with 98 (Iran code) to keep the false-match regression
-      const result = prependCountryCode('98XXXXXX', '965', []);
+      const result = prependCountryCode('98XXXXXX', '965');
       assert.strictEqual(result, '96598XXXXXX');
     });
 
     it('does not prepend if number already has a known prefix', () => {
-      const coverage = [{ prefix: '965' }, { prefix: '966' }];
-      const result = prependCountryCode(PLACEHOLDER, '965', coverage);
+      const result = prependCountryCode(PLACEHOLDER, '965');
       assert.strictEqual(result, PLACEHOLDER);
     });
 
     it('prepends when number has unknown prefix', () => {
-      const coverage = [{ prefix: '965' }];
-      const result = prependCountryCode(PLACEHOLDER_LOCAL, '965', coverage);
+      const result = prependCountryCode(PLACEHOLDER_LOCAL, '965');
       assert.strictEqual(result, PLACEHOLDER);
     });
 
     it('prepends default for KSA local number after zero strip', () => {
-      const result = prependCountryCode('587469874', '966', []);
+      const result = prependCountryCode('587469874', '966');
       assert.strictEqual(result, '966587469874');
     });
 
     it('does not prepend if findCountryCode finds a match (empty coverage)', () => {
-      const result = prependCountryCode(PLACEHOLDER, '965', []);
+      const result = prependCountryCode(PLACEHOLDER, '965');
       assert.strictEqual(result, PLACEHOLDER);
     });
 
     it('prepends for UAE local number', () => {
-      const result = prependCountryCode('501234567', '971', []);
+      const result = prependCountryCode('501234567', '971');
       assert.strictEqual(result, '971501234567');
+    });
+
+    it('treats up to 9 digits as local, even when it starts like a country code', () => {
+      for (const local of ['96512345', '96501234', '50001234', '98000000', '90012345', '66000000']) {
+        const arabic = local.replace(/\d/g, (d) => String.fromCharCode(0x660 + Number(d)));
+        assert.strictEqual(prependCountryCode(normalizePhone(local), '965'), `965${local}`);
+        assert.strictEqual(prependCountryCode(normalizePhone(arabic), ''), `965${local}`);
+      }
+      for (const full of ['+965 50000000', '0096550000000', '96550000000']) {
+        assert.strictEqual(prependCountryCode(normalizePhone(full), '965'), '96550000000');
+      }
+      assert.strictEqual(prependCountryCode(normalizePhone('0551234567'), '966'), '966551234567');
+      assert.strictEqual(prependCountryCode(normalizePhone('+44 7700900123'), '965'), '447700900123');
+      assert.strictEqual(prependCountryCode(normalizePhone(''), '965'), '');
     });
   });
 });

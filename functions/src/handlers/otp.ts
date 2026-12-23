@@ -26,7 +26,7 @@ import * as crypto from 'crypto';
 import { generateCode, storeOtpIfCooledDown, verifyOtp as verifyOtpCode } from '../services/otp';
 import { checkSendRateLimit } from '../services/rate-limit';
 import { resolveEnforceAppCheck } from '../guards';
-import { buildSendPipeline } from '../services/sms';
+import { buildSendPipeline, prependCountryCode } from '../services/sms';
 import { writeLog, info, error as logError } from '../services/logger';
 
 interface OtpRequest {
@@ -55,10 +55,12 @@ export const handleOtp = functions
     );
   }
 
+  const { default_country_code: defaultCode } = await getSettings();
+
   // Normalize phone with error handling for malformed input
   let phone: string;
   try {
-    phone = normalizePhone(data.phone);
+    phone = prependCountryCode(normalizePhone(data.phone), defaultCode);
   } catch {
     throw new functions.https.HttpsError('invalid-argument', 'Invalid phone number format.');
   }

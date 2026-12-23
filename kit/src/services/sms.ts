@@ -28,7 +28,7 @@
 
 // firebase-admin 14 dropped the admin.firestore namespace, modular import
 import { getFirestore } from 'firebase-admin/firestore';
-import { normalizePhone, findCountryCode } from 'kwtsms';
+import { normalizePhone } from 'kwtsms';
 import type { SendResult, BulkSendResult } from 'kwtsms';
 import { createClient } from '../kwtsms-client';
 import { getSettings, getSyncData } from '../config';
@@ -58,33 +58,14 @@ export interface SendPipelineResult {
 }
 
 /**
- * Prepend default country code if the normalized number does not start
- * with any known country prefix from the coverage list. Falls back to
- * findCountryCode from kwtsms-js if coverage is empty.
+ * Prepend the default country code (965 when unset) to a local number.
  */
-export function prependCountryCode(
-  normalized: string,
-  defaultCode: string,
-  coverage: Array<{ prefix: string; [key: string]: unknown }>
-): string {
-  if (coverage.length > 0) {
-    const hasKnownPrefix = coverage.some((c) => normalized.startsWith(c.prefix));
-    if (hasKnownPrefix) {
-      return normalized;
-    }
-  } else {
-    const found = findCountryCode(normalized);
-    if (found && normalized.startsWith(found)) {
-      // Only trust the result when the detected code matches the default code,
-      // so local numbers that happen to begin with a foreign country code digit
-      // sequence are still prepended with the correct default.
-      if (found === defaultCode) {
-        return normalized;
-      }
-    }
+export function prependCountryCode(normalized: string, defaultCode: string): string {
+  // A local number can start like a country code, so decide by length.
+  if (!normalized || normalized.length > 9) {
+    return normalized;
   }
-
-  return defaultCode + normalized;
+  return (defaultCode || '965') + normalized;
 }
 
 /**
@@ -148,7 +129,7 @@ export async function buildSendPipeline(input: SendPipelineInput): Promise<SendP
 
   const processedNumbers = rawNumbers.map((raw) => {
     const normalized = normalizePhone(raw);
-    return prependCountryCode(normalized, defaultCode, coverage);
+    return prependCountryCode(normalized, defaultCode);
   });
 
   // 4. Filter by coverage

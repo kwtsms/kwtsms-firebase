@@ -19,7 +19,6 @@
 
 // import from firebase-functions/v1 (v6+ default entrypoint is v2; this extension uses v1 triggers)
 import * as functions from 'firebase-functions/v1';
-import { normalizePhone } from 'kwtsms';
 import { getSettings, getSyncData } from '../config';
 // transactional store, quotas, App Check switch
 import * as crypto from 'crypto';
@@ -61,7 +60,7 @@ export const handleOtp = functions
   // Normalize phone with error handling for malformed input
   let phone: string;
   try {
-    phone = prependCountryCode(normalizePhone(data.phone), defaultCode, coverage);
+    phone = prependCountryCode(data.phone, defaultCode, coverage);
   } catch {
     throw new functions.https.HttpsError('invalid-argument', 'Invalid phone number format.');
   }
@@ -115,7 +114,7 @@ async function handleSendOtp(phone: string, callerUid: string, ip?: string) {
     }
 
     const result = await buildSendPipeline({
-      to: phone,
+      to: `+${phone}`,
       template: 'otp',
       templateData: {
         code,

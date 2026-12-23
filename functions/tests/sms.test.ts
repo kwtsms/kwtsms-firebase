@@ -4,26 +4,28 @@ import { normalizePhone } from 'kwtsms';
 import { prependCountryCode } from '../src/services/sms';
 // placeholders replace a real-looking sample mobile
 // prependCountryCode works on string prefixes only, so X placeholders keep every case running.
-import { PLACEHOLDER, PLACEHOLDER_LOCAL } from './helpers/test-number';
+
+const FULL = '96550000000';
+const LOCAL = '50000000';
 
 describe('SMS Service', () => {
   describe('prependCountryCode', () => {
     it('prepends default country code to short number', () => {
       // local part starts with 98 (Iran code) to keep the false-match regression
-      const result = prependCountryCode('98XXXXXX', '965', []);
-      assert.strictEqual(result, '96598XXXXXX');
+      const result = prependCountryCode('98000000', '965', []);
+      assert.strictEqual(result, '96598000000');
     });
 
     it('does not prepend if number already has a known prefix', () => {
       const coverage = [{ prefix: '965' }, { prefix: '966' }];
-      const result = prependCountryCode(PLACEHOLDER, '965', coverage);
-      assert.strictEqual(result, PLACEHOLDER);
+      const result = prependCountryCode(FULL, '965', coverage);
+      assert.strictEqual(result, FULL);
     });
 
     it('prepends when number has unknown prefix', () => {
       const coverage = [{ prefix: '965' }];
-      const result = prependCountryCode(PLACEHOLDER_LOCAL, '965', coverage);
-      assert.strictEqual(result, PLACEHOLDER);
+      const result = prependCountryCode(LOCAL, '965', coverage);
+      assert.strictEqual(result, FULL);
     });
 
     it('prepends default for KSA local number after zero strip', () => {
@@ -32,8 +34,8 @@ describe('SMS Service', () => {
     });
 
     it('does not prepend if findCountryCode finds a match (empty coverage)', () => {
-      const result = prependCountryCode(PLACEHOLDER, '965', []);
-      assert.strictEqual(result, PLACEHOLDER);
+      const result = prependCountryCode(FULL, '965', []);
+      assert.strictEqual(result, FULL);
     });
 
     it('prepends for UAE local number', () => {
@@ -53,6 +55,12 @@ describe('SMS Service', () => {
       assert.strictEqual(prependCountryCode(normalizePhone('0551234567'), '966', []), '966551234567');
       assert.strictEqual(prependCountryCode(normalizePhone('+44 7700900123'), '965', [{ prefix: '44' }]), '447700900123');
       assert.strictEqual(prependCountryCode(normalizePhone(''), '965', []), '');
+    });
+
+    it('keeps the country code of a number written with + or 00', () => {
+      for (const full of ['+29800000', '0029800000', ' (+298) 00000', '\u0660\u0660\u0662\u0669\u0668\u0660\u0660\u0660\u0660\u0660']) {
+        assert.strictEqual(prependCountryCode(full, '965', []), '29800000');
+      }
     });
 
     it('adds the code to a longer number only when no covered prefix matches', () => {

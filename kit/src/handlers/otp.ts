@@ -27,7 +27,6 @@
  */
 
 import { HttpsError, onCall } from 'firebase-functions/https';
-import { normalizePhone } from 'kwtsms';
 import { getSettings, getSyncData } from '../config';
 import * as crypto from 'crypto';
 import { enforceAppCheckOption, region, SECRETS } from '../params';
@@ -69,7 +68,7 @@ export const handleOtp = onCall({ region, secrets: SECRETS, enforceAppCheck: enf
   // Normalize phone with error handling for malformed input
   let phone: string;
   try {
-    phone = prependCountryCode(normalizePhone(data.phone), defaultCode, coverage);
+    phone = prependCountryCode(data.phone, defaultCode, coverage);
   } catch {
     throw new HttpsError('invalid-argument', 'Invalid phone number format.');
   }
@@ -120,7 +119,7 @@ async function handleSendOtp(phone: string, callerUid: string, ip?: string) {
     }
 
     const result = await buildSendPipeline({
-      to: phone,
+      to: `+${phone}`,
       template: 'otp',
       templateData: {
         code,

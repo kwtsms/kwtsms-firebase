@@ -2,8 +2,6 @@ import { describe, it } from 'node:test';
 import * as assert from 'node:assert';
 import { normalizePhone } from 'kwtsms';
 import { prependCountryCode } from '../src/services/sms';
-// placeholders replace a real-looking sample mobile
-// prependCountryCode works on string prefixes only, so X placeholders keep every case running.
 
 const FULL = '96550000000';
 const LOCAL = '50000000';

@@ -39,7 +39,7 @@ FIREBASE_EXTENSION_REPLACEMENT: extension="kwtsms-firebase" package="kwtsms-fire
 
 ## Function kit (replaces the extension)
 
-Firebase Extensions shut down on 2027-03-31. The same functions are available as an npm function kit, [`kwtsms-firebase-kit`](kit/README.md) (in the `kit/` folder). The extension in this repo keeps working until the shutdown. Migrate with `firebase ext:migrate --package kwtsms-firebase-kit`; see [kit/README.md](kit/README.md).
+Firebase Extensions shut down on 2027-03-31. The same functions are ready as an npm function kit, `kwtsms-firebase-kit` (source in the [`kit/`](kit/README.md) folder). **The package is not on npm yet**: use the extension until it is. It keeps working until the shutdown. The migration steps are in [kit/README.md](kit/README.md).
 
 ## What this extension does
 

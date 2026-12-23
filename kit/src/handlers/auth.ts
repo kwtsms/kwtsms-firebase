@@ -26,6 +26,7 @@ import * as functions from 'firebase-functions/v1';
 import { getSettings, getSyncData } from '../config';
 import { region, SECRETS } from '../params';
 import { buildSendPipeline } from '../services/sms';
+import { checkSendRateLimit } from '../services/rate-limit';
 import { debug, info, error as logError } from '../services/logger';
 
 // stays on the v1 auth trigger: 2nd gen has no non-blocking Auth onCreate
@@ -44,14 +45,14 @@ export const onUserCreate = functions
   }
 
   try {
+    // Firebase can deliver one event twice: one welcome SMS per user
+    if (await checkSendRateLimit(`welcome_${user.uid}`, 1, 24 * 60 * 60 * 1000)) return;
+
     const settings = await getSettings();
     const syncData = await getSyncData();
 
-    // Strip the + prefix that Firebase Auth includes on phone numbers
-    const phone = user.phoneNumber.replace(/^\+/, '');
-
     const result = await buildSendPipeline({
-      to: phone,
+      to: user.phoneNumber, // keeps its +, so the default country code is never added
       template: 'welcome',
       templateData: {
         app_name: settings.app_name,

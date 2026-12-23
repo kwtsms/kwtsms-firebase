@@ -169,4 +169,11 @@ describe('onUserCreate (v1 auth trigger)', () => {
     await runUser({ uid: 'u2', phoneNumber: `+${FAKE_MOBILE}` });
     assert.strictEqual(fakes.apiCalls.find((c) => c.path === '/API/send/')?.payload.test, '1');
   });
+  it('sends one welcome SMS when the same event arrives twice', async () => {
+    fakes.docs.set('sms_templates/welcome', { body_en: 'Welcome to {{app_name}}', body_ar: 'x' });
+    const user = { uid: 'twice', phoneNumber: `+${FAKE_MOBILE}` };
+    await runUser(user);
+    await runUser(user);
+    assert.strictEqual(fakes.apiCalls.filter((c) => c.path === '/API/send/').length, 1);
+  });
 });

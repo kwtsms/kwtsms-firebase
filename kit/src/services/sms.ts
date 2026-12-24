@@ -28,7 +28,7 @@
 
 // firebase-admin 14 dropped the admin.firestore namespace, modular import
 import { getFirestore } from 'firebase-admin/firestore';
-import { normalizePhone, findCountryCode } from 'kwtsms';
+import { normalizePhone } from 'kwtsms';
 import type { SendResult, BulkSendResult } from 'kwtsms';
 import { createClient } from '../kwtsms-client';
 import { getSettings, getSyncData } from '../config';
@@ -58,33 +58,29 @@ export interface SendPipelineResult {
 }
 
 /**
- * Prepend default country code if the normalized number does not start
- * with any known country prefix from the coverage list. Falls back to
- * findCountryCode from kwtsms-js if coverage is empty.
+ * Prepend the default country code (965 when unset) to a local number, and to a
+ * longer number that starts with no covered prefix. A number written with + or 00
+ * already has its country code. Returns digits only.
  */
 export function prependCountryCode(
-  normalized: string,
+  raw: string,
   defaultCode: string,
   coverage: Array<{ prefix: string; [key: string]: unknown }>
 ): string {
-  if (coverage.length > 0) {
-    const hasKnownPrefix = coverage.some((c) => normalized.startsWith(c.prefix));
-    if (hasKnownPrefix) {
-      return normalized;
-    }
-  } else {
-    const found = findCountryCode(normalized);
-    if (found && normalized.startsWith(found)) {
-      // Only trust the result when the detected code matches the default code,
-      // so local numbers that happen to begin with a foreign country code digit
-      // sequence are still prepended with the correct default.
-      if (found === defaultCode) {
-        return normalized;
-      }
-    }
+  const code = defaultCode || '965';
+  const normalized = normalizePhone(raw);
+  if (/^[^0-9\u0660-\u0669\u06F0-\u06F9]*(\+|[0\u0660\u06F0]{2})/.test(raw)) {
+    return normalized;
   }
-
-  return defaultCode + normalized;
+  // A local number can start like a country code, so decide by length.
+  if (normalized && normalized.length <= 9) {
+    return code + normalized;
+  }
+  // Some countries have local numbers of 10 digits or more.
+  if (!normalized || normalized.startsWith(code) || coverage.some((c) => normalized.startsWith(c.prefix))) {
+    return normalized;
+  }
+  return code + normalized;
 }
 
 /**
@@ -147,8 +143,7 @@ export async function buildSendPipeline(input: SendPipelineInput): Promise<SendP
   const coverage = syncData?.coverage || [];
 
   const processedNumbers = rawNumbers.map((raw) => {
-    const normalized = normalizePhone(raw);
-    return prependCountryCode(normalized, defaultCode, coverage);
+    return prependCountryCode(raw, defaultCode, coverage);
   });
 
   // 4. Filter by coverage

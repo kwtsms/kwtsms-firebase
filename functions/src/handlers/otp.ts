@@ -19,14 +19,13 @@
 
 // import from firebase-functions/v1 (v6+ default entrypoint is v2; this extension uses v1 triggers)
 import * as functions from 'firebase-functions/v1';
-import { normalizePhone } from 'kwtsms';
 import { getSettings, getSyncData } from '../config';
 // transactional store, quotas, App Check switch
 import * as crypto from 'crypto';
 import { generateCode, storeOtpIfCooledDown, verifyOtp as verifyOtpCode } from '../services/otp';
 import { checkSendRateLimit } from '../services/rate-limit';
 import { resolveEnforceAppCheck } from '../guards';
-import { buildSendPipeline } from '../services/sms';
+import { buildSendPipeline, prependCountryCode } from '../services/sms';
 import { writeLog, info, error as logError } from '../services/logger';
 
 interface OtpRequest {
@@ -55,10 +54,13 @@ export const handleOtp = functions
     );
   }
 
+  const { default_country_code: defaultCode } = await getSettings();
+  const coverage = (await getSyncData())?.coverage || [];
+
   // Normalize phone with error handling for malformed input
   let phone: string;
   try {
-    phone = normalizePhone(data.phone);
+    phone = prependCountryCode(data.phone, defaultCode, coverage);
   } catch {
     throw new functions.https.HttpsError('invalid-argument', 'Invalid phone number format.');
   }
@@ -112,7 +114,7 @@ async function handleSendOtp(phone: string, callerUid: string, ip?: string) {
     }
 
     const result = await buildSendPipeline({
-      to: phone,
+      to: `+${phone}`,
       template: 'otp',
       templateData: {
         code,

@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased]
+## [1.0.1] - 2027-01-04
 
 ### Fixed
 - Bug fixes.

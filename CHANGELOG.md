@@ -1,5 +1,13 @@
 # Changelog
 
+## [Unreleased]
+
+### Added
+- The dashboard shows a notice when kwtSMS refuses the API username or API password. The Cloud Functions log has an error, and `sms_config/sync` has `login_refused: true`.
+
+### Fixed
+- Dashboard: "Sent Today" shows the number of SMS. The "Sync Now" button is gone, because it did nothing; the sync runs every 24 hours.
+
 ## [1.0.1] - 2027-01-04
 
 ### Fixed

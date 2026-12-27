@@ -32,6 +32,8 @@ export interface SyncData {
   sender_ids: string[];
   coverage: Array<{ prefix: string; country: string }>;
   last_synced_at: Timestamp | null;
+  /** True after kwtSMS refused the API username or API password, until it accepts them again. */
+  login_refused?: boolean;
 }
 
 export interface CollectionNames {
@@ -130,9 +132,36 @@ export async function getSyncData(): Promise<SyncData | null> {
       sender_ids: data.sender_ids ?? [],
       coverage: data.coverage ?? [],
       last_synced_at: data.last_synced_at ?? null,
+      login_refused: data.login_refused === true,
     };
   }
 
   syncDataCache = { value: syncData, expires: Date.now() + CACHE_TTL_MS };
   return syncData ? { ...syncData } : null;
+}
+
+/**
+ * Remember if kwtSMS accepted or refused the login (ERR003), for the dashboard and for your own code.
+ * Never throws: a failed write must not turn a sent SMS into an error.
+ */
+export async function noteLogin(
+  response: { result?: string; code?: string; errors?: Array<{ code?: string }> },
+  syncData: SyncData | null
+): Promise<void> {
+  const refused = response.code === 'ERR003' || (response.errors ?? []).some((e) => e.code === 'ERR003');
+  if (refused) {
+    // error level, so Cloud Error Reporting can send an alert
+    console.error('kwtSMS refused the API username or API password. No SMS is sent. Reconfigure the extension with the right API username and API password.');
+  } else if (response.result !== 'OK') {
+    return;
+  }
+  if (refused === (syncData?.login_refused === true)) {
+    return;
+  }
+  try {
+    await getFirestore().doc('sms_config/sync').set({ login_refused: refused }, { merge: true });
+    syncDataCache = null;
+  } catch (err) {
+    console.error('kwtSMS: could not save the login state', (err as Error).message);
+  }
 }

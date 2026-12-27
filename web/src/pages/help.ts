@@ -112,7 +112,7 @@ console.<span class="func">log</span>(result.data); <span class="comment">// { s
       <h4>Wrong sender ID</h4>
       <ul>
         <li>"KWT-SMS" is for testing only. Register a private sender ID on kwtsms.com</li>
-        <li>Click "Sync Now" on the Dashboard to refresh available sender IDs</li>
+        <li>New sender IDs show after the daily sync, or after you reconfigure the extension</li>
       </ul>
       <h4>OTP not arriving</h4>
       <ul>

@@ -16,6 +16,7 @@
 import * as functions from 'firebase-functions/v1';
 // firebase-admin 14 removed the namespaced API; use modular imports
 import { getFirestore, FieldValue } from 'firebase-admin/firestore';
+import { getSyncData, noteLogin } from '../config';
 import { createClient } from '../kwtsms-client';
 import { writeLog, info, error as logError, debug } from '../services/logger';
 
@@ -64,6 +65,7 @@ export async function runSync(): Promise<void> {
   // Sync sender IDs
   try {
     const response = await client.senderids();
+    await noteLogin(response, await getSyncData());
     if (response.result === 'OK' && response.senderids) {
       updates.sender_ids = response.senderids;
       await debug('Synced sender IDs', { count: response.senderids.length });

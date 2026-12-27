@@ -1,5 +1,5 @@
 import { initializeApp } from 'firebase/app';
-import { getFirestore, connectFirestoreEmulator, doc, getDoc, setDoc, collection, query, orderBy, limit, getDocs, deleteDoc } from 'firebase/firestore';
+import { getFirestore, connectFirestoreEmulator, doc, getDoc, setDoc, collection, query, orderBy, limit, where, getDocs, deleteDoc } from 'firebase/firestore';
 import { getAuth, connectAuthEmulator, signInWithEmailAndPassword, onAuthStateChanged, signOut, type User } from 'firebase/auth';
 import type { Settings, SyncData, LogEntry, Template } from './types';
 import { SETTINGS_DEFAULTS } from './types';
@@ -61,6 +61,7 @@ export async function loadSyncData(): Promise<SyncData | null> {
     sender_ids: data.sender_ids ?? [],
     coverage: data.coverage ?? [],
     last_synced_at: data.last_synced_at ?? null,
+    login_refused: data.login_refused === true,
   };
 }
 
@@ -114,6 +115,16 @@ export async function loadLogs(q: LogQuery): Promise<LogEntry[]> {
   if (q.toDate) entries = entries.filter(e => e.createdAt && e.createdAt.toDate() <= q.toDate!);
 
   return entries;
+}
+
+/** SMS sent since midnight, from at most 500 log entries, so one page view stays cheap. */
+export async function countSentToday(): Promise<string> {
+  const max = 500;
+  const midnight = new Date();
+  midnight.setHours(0, 0, 0, 0);
+  const snap = await getDocs(query(collection(db, 'sms_logs'), where('createdAt', '>=', midnight), orderBy('createdAt', 'desc'), limit(max)));
+  const sent = snap.docs.filter(d => d.data().status === 'sent').length;
+  return snap.size === max ? `${sent}+` : String(sent);
 }
 
 // --- Auth ---

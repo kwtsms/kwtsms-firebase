@@ -12,6 +12,7 @@ export interface SyncData {
   sender_ids: string[];
   coverage: Array<{ prefix: string; country: string }>;
   last_synced_at: { toDate(): Date } | null;
+  login_refused: boolean;
 }
 
 export interface LogEntry {

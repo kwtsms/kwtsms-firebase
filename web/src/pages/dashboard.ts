@@ -2,7 +2,7 @@
 // Security: Admin-only dashboard. All data from admin-controlled Firestore.
 
 import { renderHeader } from '../components/header';
-import { loadSettings, loadSyncData, loadLogs } from '../firebase';
+import { loadSettings, loadSyncData, loadLogs, countSentToday } from '../firebase';
 import type { Settings, SyncData, LogEntry } from '../types';
 import { SETTINGS_DEFAULTS } from '../types';
 
@@ -27,7 +27,7 @@ function typeColor(type: string): string {
   return colors[type] || 'var(--text-muted)';
 }
 
-function renderStats(settings: Settings, sync: SyncData | null): string {
+function renderStats(settings: Settings, sync: SyncData | null, sentToday: string): string {
   const balance = sync ? sync.balance.toLocaleString() : '...';
   const syncedAgo = sync?.last_synced_at ? timeAgo(sync.last_synced_at.toDate()) : 'never';
   return `<div class="stats-row">
@@ -38,7 +38,7 @@ function renderStats(settings: Settings, sync: SyncData | null): string {
       <div class="accent-bar"></div>
     </div>
     <div class="stat-card sent">
-      <div class="label">Sent Today</div><div class="value" id="sent-count">...</div><div class="sub">&nbsp;</div>
+      <div class="label">Sent Today</div><div class="value" id="sent-count">${sentToday}</div><div class="sub">&nbsp;</div>
       <div class="icon"><svg viewBox="0 0 24 24"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg></div>
     </div>
     <div class="stat-card test">
@@ -51,12 +51,22 @@ function renderStats(settings: Settings, sync: SyncData | null): string {
     </div>
     <div class="stat-card gateway">
       <div class="label">Gateway</div>
-      <div class="value" style="font-size:20px;">${settings.gateway_enabled
+      <div class="value" style="font-size:20px;">${sync?.login_refused
+        ? '<span class="status failed"><span class="status-dot"></span> Login refused</span>'
+        : settings.gateway_enabled
         ? '<span class="status on"><span class="status-dot"></span> Enabled</span>'
         : '<span class="status off"><span class="status-dot"></span> Disabled</span>'}</div>
-      <div class="sub">${settings.gateway_enabled ? 'All triggers active' : 'All sending paused'}</div>
+      <div class="sub">${sync?.login_refused ? 'No SMS is sent' : settings.gateway_enabled ? 'All triggers active' : 'All sending paused'}</div>
       <div class="icon"><svg viewBox="0 0 24 24"><path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M1.42 9a16 16 0 0 1 21.16 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><line x1="12" y1="20" x2="12.01" y2="20"/></svg></div>
     </div>
+  </div>`;
+}
+
+// Shown until kwtSMS accepts the login again
+function renderLoginRefused(sync: SyncData | null): string {
+  if (!sync?.login_refused) return '';
+  return `<div id="login-refused" role="alert" style="background:var(--danger-light);border:1px solid var(--danger);border-radius:8px;padding:12px 16px;margin-bottom:20px;">
+    <strong>kwtSMS refused the API username or API password. No SMS is sent.</strong> Reconfigure the extension with the right login. This notice goes away after the next sync or SMS.
   </div>`;
 }
 
@@ -105,18 +115,18 @@ function renderCurrentSettings(settings: Settings, sync: SyncData | null): strin
 
 export async function renderDashboard(container: HTMLElement): Promise<void> {
   const testBadge = '<span class="status test"><span class="status-dot"></span> Test Mode</span>';
-  const syncBtn = '<button class="btn btn-ghost btn-sm" id="sync-now-btn"><svg viewBox="0 0 24 24" width="14" height="14" stroke="currentColor" stroke-width="2" fill="none"><path d="M23 4v6h-6"/><path d="M1 20v-6h6"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg> Sync Now</button>';
 
-  container.innerHTML = renderHeader('Dashboard', testBadge + syncBtn) + '<div class="content"><p style="color:var(--text-muted);">Loading dashboard...</p></div>';
+  container.innerHTML = renderHeader('Dashboard', testBadge) + '<div class="content"><p style="color:var(--text-muted);">Loading dashboard...</p></div>';
 
   // Graceful loading: catch errors so page still renders with defaults
-  const [settings, sync, logs] = await Promise.all([
+  const [settings, sync, logs, sentToday] = await Promise.all([
     loadSettings().catch(() => ({ ...SETTINGS_DEFAULTS })),
     loadSyncData().catch(() => null),
     loadLogs({ pageSize: 5 }).catch(() => [] as LogEntry[]),
+    countSentToday().catch(() => '-'),
   ]);
 
   const content = container.querySelector('.content')!;
-  content.innerHTML = renderStats(settings, sync) +
+  content.innerHTML = renderLoginRefused(sync) + renderStats(settings, sync, sentToday) +
     '<div class="two-col">' + renderRecentActivity(logs) + renderCurrentSettings(settings, sync) + '</div>';
 }

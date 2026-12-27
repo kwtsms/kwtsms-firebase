@@ -22,7 +22,7 @@ import { getFirestore } from 'firebase-admin/firestore';
 import { normalizePhone } from 'kwtsms';
 import type { SendResult, BulkSendResult } from 'kwtsms';
 import { createClient } from '../kwtsms-client';
-import { getSettings, getSyncData } from '../config';
+import { getSettings, getSyncData, noteLogin } from '../config';
 import type { Settings, SyncData } from '../config';
 import { resolveMessage } from './templates';
 // maskPhone for the skipped-numbers debug log
@@ -166,6 +166,7 @@ export async function buildSendPipeline(input: SendPipelineInput): Promise<SendP
     const sender = input.sender || settings.selected_sender_id;
     const response = await client.send(validNumbers, messageText, sender);
     const duration = Date.now() - startTime;
+    await noteLogin(response as Parameters<typeof noteLogin>[0], syncData);
 
     const isOk = response.result === 'OK' || response.result === 'PARTIAL';
 

@@ -7,6 +7,8 @@
 - Multi-region Firestore locations (nam5, nam7, eur3) accepted for LOCATION.
 - Offline unit tests.
 
+- When kwtSMS refuses the API username or API password, the Cloud Functions log has an error and `sms_config/sync` has `login_refused: true`.
+
 ### Security
 - hardening after a security review.
 - OTP messages are no longer written to `sms_logs`, so a code never appears in your logs.

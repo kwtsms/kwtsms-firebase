@@ -275,7 +275,7 @@ System templates can't be deleted but their body text can be changed and reverte
 
 - **Dashboard**: Balance, sent count, gateway status, recent activity at a glance
 - **SMS Logs**: Filter and search all send attempts in the dashboard (or `sms_logs` collection)
-- **Balance**: Synced daily from kwtSMS API (or click "Sync Now" on dashboard)
+- **Balance**: Synced daily from kwtSMS API
 - **Debug logs**: Enable `debug_logging` in settings, then check Cloud Functions logs
 
 ## Roadmap

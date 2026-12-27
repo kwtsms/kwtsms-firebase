@@ -241,6 +241,23 @@ describe('queue claim and generic error', () => {
     assert.strictEqual(failed.error, 'ERR010');
     assert.ok(!JSON.stringify(failed).includes('balance is zero'));
   });
+  it('notes a refused login until kwtSMS accepts it again', async () => {
+    const refused = () => fakes.docs.get('sms_config/sync')?.login_refused;
+    const send = async (id: string) => {
+      const { ev } = event({ to: FAKE_MOBILE, message: `Hello ${id}` });
+      await run(ev);
+      config.clearConfigCache();
+    };
+    fakes.apiReply = { result: 'ERROR', code: 'ERR003', description: 'Authentication error' };
+    await send('1');
+    assert.strictEqual(refused(), true);
+    fakes.apiReply = { result: 'ERROR', code: 'ERR010', description: 'Account balance is zero' };
+    await send('2');
+    assert.strictEqual(refused(), true);
+    fakes.apiReply = { result: 'OK', 'msg-id': 'fake-1', numbers: 1, 'points-charged': 1, 'balance-after': 10 };
+    await send('3');
+    assert.strictEqual(refused(), false);
+  });
   it('drops balance-after from the queue doc reply', async () => {
     fakes.apiReply = { result: 'OK', 'msg-id': 'fake-1', numbers: 1, 'points-charged': 1, 'balance-after': 10 };
     const { ev, updates } = event({ to: FAKE_MOBILE, message: 'Hello' });

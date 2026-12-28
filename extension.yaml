@@ -1,6 +1,6 @@
 # runtime nodejs20 -> nodejs22 on all functions (firebase-admin 14 needs Node >=22)
 name: kwtsms-firebase
-version: 1.0.0
+version: 1.0.1
 specVersion: v1beta
 
 displayName: kwtSMS - SMS Gateway

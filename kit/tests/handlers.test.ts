@@ -8,6 +8,7 @@
  */
 
 import assert from 'node:assert';
+import { createHash } from 'node:crypto';
 import { after, afterEach, before, beforeEach, describe, it } from 'node:test';
 import { FAKE_MOBILE, installFakes, type Fakes } from './helpers/fake-env';
 import firebaseFunctionsTest from 'firebase-functions-test';
@@ -70,6 +71,14 @@ describe('callable handleOtp', () => {
   });
   it('requires an action', async () => {
     await assert.rejects(call(kit.handleOtp, { phone: FAKE_MOBILE }, { uid: 'u1' }), { code: 'invalid-argument' });
+  });
+  it('uses the number with the country code for the OTP key and the send', async () => {
+    fakes.docs.delete('sms_config/sync');
+    fakes.docs.set('sms_templates/otp', { name: 'otp', body_en: 'Code {{code}}', body_ar: 'Code {{code}}' });
+    await call(kit.handleOtp, { action: 'sendOtp', phone: '98000000' }, { uid: 'local1' });
+    const key = createHash('sha256').update('96598000000').digest('hex');
+    assert.ok([...fakes.docs.keys()].some((path) => path.endsWith(key)));
+    assert.strictEqual(fakes.apiCalls.filter((c) => c.path.includes('send')).pop()?.payload.mobile, '96598000000');
   });
 });
 
@@ -159,5 +168,12 @@ describe('onUserCreate (v1 auth trigger)', () => {
     fakes.docs.set('sms_templates/welcome', { body_en: 'Welcome to {{app_name}}', body_ar: 'x' });
     await runUser({ uid: 'u2', phoneNumber: `+${FAKE_MOBILE}` });
     assert.strictEqual(fakes.apiCalls.find((c) => c.path === '/API/send/')?.payload.test, '1');
+  });
+  it('sends one welcome SMS when the same event arrives twice', async () => {
+    fakes.docs.set('sms_templates/welcome', { body_en: 'Welcome to {{app_name}}', body_ar: 'x' });
+    const user = { uid: 'twice', phoneNumber: `+${FAKE_MOBILE}` };
+    await runUser(user);
+    await runUser(user);
+    assert.strictEqual(fakes.apiCalls.filter((c) => c.path === '/API/send/').length, 1);
   });
 });

@@ -9,7 +9,14 @@
     "directory": "kit"
   },
   "homepage": "https://www.kwtsms.com",
-  "keywords": ["firebase", "functions", "sms", "kwtsms", "otp", "kit"],
+  "keywords": [
+    "firebase",
+    "functions",
+    "sms",
+    "kwtsms",
+    "otp",
+    "kit"
+  ],
   "main": "lib/index.js",
   "types": "lib/index.d.ts",
   "exports": {
@@ -21,8 +28,17 @@
   "engines": {
     "node": "22"
   },
-  "files": ["lib", "!lib/**/*.map", "README.md", "CHANGELOG.md", "LICENSE"],
-  "publishConfig": { "access": "public", "tag": "next" },
+  "files": [
+    "lib",
+    "!lib/**/*.map",
+    "README.md",
+    "CHANGELOG.md",
+    "LICENSE"
+  ],
+  "publishConfig": {
+    "access": "public",
+    "tag": "next"
+  },
   "scripts": {
     "build": "tsc",
     "clean": "rm -rf lib/",
@@ -37,7 +53,7 @@
   "dependencies": {
     "firebase-admin": "^14.2.0",
     "firebase-functions": "^7.4.0",
-    "kwtsms": "0.5.2"
+    "kwtsms": "0.7.1"
   },
   "devDependencies": {
     "@eslint/js": "^9.0.0",

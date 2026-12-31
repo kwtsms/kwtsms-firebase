@@ -1,6 +1,6 @@
 # Changelog
 
-## [0.1.0] - 2027-01-11
+## [0.1.0] - 2027-01-01
 
 First release: the kwtSMS Firebase Extension as a function kit.
 

@@ -1,6 +1,6 @@
 {
   "name": "kwtsms-firebase-kit",
-  "version": "0.1.0-rc.0",
+  "version": "0.1.0",
   "description": "kwtSMS function kit for Firebase: SMS queue, Auth welcome SMS, callable SMS, OTP verification and daily sync via the kwtSMS gateway",
   "license": "Apache-2.0",
   "repository": {
@@ -36,8 +36,7 @@
     "LICENSE"
   ],
   "publishConfig": {
-    "access": "public",
-    "tag": "next"
+    "access": "public"
   },
   "scripts": {
     "build": "tsc",
@@ -53,7 +52,7 @@
   "dependencies": {
     "firebase-admin": "^14.2.0",
     "firebase-functions": "^7.4.0",
-    "kwtsms": "0.7.1"
+    "kwtsms": "0.8.0"
   },
   "devDependencies": {
     "@eslint/js": "^9.0.0",

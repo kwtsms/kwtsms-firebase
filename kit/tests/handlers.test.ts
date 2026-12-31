@@ -62,6 +62,18 @@ describe('callable sendSms', () => {
   });
 });
 
+describe('daily sync', () => {
+  it('stores the active countries from the "prefixes" list of the API', async () => {
+    const { runSync } = await import('../src/handlers/scheduled');
+    const reply = fakes.apiReply;
+    fakes.apiReply = { result: 'OK', prefixes: ['965', '966'] };
+    await runSync();
+    fakes.apiReply = reply;
+    const sync = fakes.docs.get('sms_config/sync') as { coverage: unknown };
+    assert.deepStrictEqual(sync.coverage, [{ prefix: '965' }, { prefix: '966' }]);
+  });
+});
+
 describe('callable handleOtp', () => {
   it('rejects unauthenticated callers', async () => {
     await assert.rejects(call(kit.handleOtp, { action: 'sendOtp', phone: FAKE_MOBILE }), { code: 'unauthenticated' });

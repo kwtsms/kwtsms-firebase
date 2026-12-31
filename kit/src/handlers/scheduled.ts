@@ -88,9 +88,11 @@ export async function runSync(): Promise<void> {
   // Sync coverage
   try {
     const response = await client.coverage();
-    if (response.result === 'OK' && (response as Record<string, unknown>).coverage) {
-      updates.coverage = (response as Record<string, unknown>).coverage;
-      await debug('Synced coverage', { count: ((response as Record<string, unknown>).coverage as unknown[]).length });
+    // the API lists the active country codes as plain text in "prefixes"
+    const prefixes = (response as { prefixes?: unknown }).prefixes;
+    if (response.result === 'OK' && Array.isArray(prefixes)) {
+      updates.coverage = prefixes.map((prefix) => ({ prefix: String(prefix) }));
+      await debug('Synced coverage', { count: prefixes.length });
     } else if (response.code) {
       errors.push(`coverage: ${response.code} ${response.description}`);
     }

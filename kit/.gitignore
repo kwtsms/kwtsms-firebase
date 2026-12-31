@@ -1,2 +1,4 @@
 # track the lockfile (root .gitignore ignores kit/package-lock.json); reproducible installs
 !package-lock.json
+out/
+*.log

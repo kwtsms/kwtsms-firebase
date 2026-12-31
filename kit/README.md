@@ -8,8 +8,6 @@ Test mode is the default: `test=1`. Test messages are not delivered; their credi
 
 ## Install
 
-> **Not on npm yet.** The commands below work after the package is published. Until then, use the extension in this repo.
-
 Needs firebase-tools >= 15.32.0, Node 22 and a Blaze (pay-as-you-go) project.
 
 ```
